@@ -10,44 +10,39 @@ pcsjud/
 ├── index.html               # simulador (HTML + CSS + JS)
 ├── assets/jspdf.umd.min.js  # jsPDF 2.5.1 local (relatório PDF)
 └── deploy/
-    ├── pcsjud.nginx.conf    # trecho (location) para o server existente de paineis.tech
-    └── deploy.sh            # copia arquivos + trecho e recarrega o Nginx
+    ├── pcsjud.caddy         # trecho para o site paineis.tech no Caddy (servidor em uso)
+    ├── pcsjud.nginx.conf    # alternativa, caso um dia o Nginx assuma
+    └── deploy.sh            # copia arquivos, liga o /pcsjud e recarrega o servidor
 ```
 
-O paineis.tech já hospeda os painéis da TS. O simulador **não cria outro server**:
-os arquivos vão para `/var/www/pcsjud` (fora da pasta dos painéis) e o Nginx ganha só
-o trecho `/etc/nginx/snippets/pcsjud.conf`, incluído no server que já existe.
+Na VPS, quem atende as portas 80/443 é o **Caddy**, que faz o `reverse_proxy` para os
+painéis da TeaShop. O simulador **não mexe nesses painéis**: os arquivos ficam em
+`/var/www/pcsjud` e o `deploy.sh` adiciona uma única linha ao bloco `paineis.tech` do
+`/etc/caddy/Caddyfile`:
 
-## Publicar na VPS
+```
+import /etc/caddy/pcsjud.caddy
+```
 
-1. Vá até a pasta do repositório na VPS (onde está o `docker-compose.yml` do creative-agent)
-   e baixe o branch:
+Antes de alterar, ele faz backup (`Caddyfile.bak-pcsjud-<data>`) e roda `caddy validate`.
+Se a validação falhar, restaura o backup e não recarrega nada.
+
+## Primeira instalação (VPS)
 
 ```bash
-cd /caminho/do/SF-Marketing
-git fetch origin claude/youthful-edison-1ohrso && git checkout claude/youthful-edison-1ohrso
+git clone --depth 1 -b claude/youthful-edison-1ohrso https://github.com/rrabadan86/SF-Marketing.git /opt/pcsjud-src
+sudo bash /opt/pcsjud-src/pcsjud/deploy/deploy.sh
 ```
-
-2. Rode o script:
-
-```bash
-sudo bash pcsjud/deploy/deploy.sh
-```
-
-3. **Só na primeira vez:** o script avisa que falta o `include` e mostra o arquivo do Nginx
-   onde o paineis.tech está configurado. Dentro do bloco `server` com `listen 443`, adicione:
-
-```nginx
-include /etc/nginx/snippets/pcsjud.conf;
-```
-
-   e rode o script de novo. Ele testa (`nginx -t`) antes de recarregar.
 
 ## Atualizar
 
 ```bash
-git pull && sudo bash pcsjud/deploy/deploy.sh
+git -C /opt/pcsjud-src pull && sudo bash /opt/pcsjud-src/pcsjud/deploy/deploy.sh
 ```
+
+## Desfazer
+
+Remova a linha `import /etc/caddy/pcsjud.caddy` do Caddyfile e rode `sudo systemctl reload caddy`.
 
 ## Observação
 

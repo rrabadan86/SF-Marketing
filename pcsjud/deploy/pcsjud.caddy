@@ -1,0 +1,17 @@
+# Trecho do simulador PCS Judiciário para o site EXISTENTE de paineis.tech no Caddy.
+# Instalado em /etc/caddy/pcsjud.caddy pelo deploy.sh, que o importa dentro do bloco paineis.tech.
+# Só responde em /pcsjud; o restante (painéis da TeaShop) continua com o reverse_proxy de sempre.
+
+redir /pcsjud /pcsjud/ 308
+
+handle_path /pcsjud/* {
+	root * /var/www/pcsjud
+
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=2592000"
+	@pagina not path /assets/*
+	header @pagina Cache-Control "no-cache"
+
+	encode zstd gzip
+	file_server
+}
