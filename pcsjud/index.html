@@ -269,6 +269,8 @@
   }
   .aq-toggle svg { width: 14px; height: 14px; color: var(--muted); transition: transform .15s; }
   .aq-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+  td .liq { display: block; font-size: 12px; font-weight: 600; color: var(--pos, #0f7a4c); margin-top: 2px; }
+  td .liq span { color: var(--muted); font-weight: 500; }
   .delta-pos { color: var(--pos); font-weight: 600; }
   .delta-neg { color: var(--neg); font-weight: 600; }
 
@@ -780,8 +782,7 @@
     { key: 'rendTributaveis', label: 'Rendimentos tributáveis', cls: 'strong' },
     { key: 'tetoRgps', label: `Teto RGPS (${CFG.previdencia.ano})` },
     { key: 'remParticipacao', label: 'Remuneração de participação (Funpresp-Jud)', pdf: 'Rem. participação (Funpresp-Jud)' },
-    { key: 'ferias', label: 'Férias – adicional de 1/3 (bruto)' },
-    { key: 'feriasLiquido', label: 'Férias – adicional de 1/3 (líquido)', pdf: 'Férias – 1/3 (líquido)', nota: '1/3 − IR (desconto simplificado); sem PSS e Funpresp' },
+    { key: 'ferias', liq: 'feriasLiquido', label: 'Férias – adicional de 1/3', pdf: 'Férias – 1/3 (bruto / líquido)', nota: 'bruto · líquido (IR com desconto simplificado; sem PSS/Funpresp)' },
     { key: 'decimoTerceiro', label: '13º salário bruto (Gratificação Natalina)', pdf: '13º salário bruto' },
     { key: 'decimoPrimeiraParcela', label: '13º salário – 1ª parcela' },
     { key: 'decimoSegundaParcela', label: '13º salário – 2ª parcela (líquida, estimativa)', pdf: '13º – 2ª parcela (líq., est.)', nota: '13º − 1ª parcela − PSS, Funpresp e IR; sem avos de substituição' },
@@ -857,6 +858,9 @@
         return html;
       }
       const nota = l.nota ? `<div class="hint" style="margin-top:2px">${l.nota}</div>` : '';
+      if (l.liq) {
+        return `<tr class="${cls}"><td>${l.label}${nota}</td>${res.map(r => `<td class="num${gs(r)}" data-c="${r.idx}">${fmt(r[l.key])}<span class="liq"><span>líq.</span> ${fmt(r[l.liq])}</span></td>`).join('')}</tr>`;
+      }
       return `<tr class="${cls}"><td>${l.label}${nota}</td>${vals.map((v, j) => valorCell(v, res[j])).join('')}</tr>`;
     }).join('');
 
@@ -1109,6 +1113,12 @@
       if (l.cls === 'total') tableRow([rotulo, ...vals], { bold: true, fill: [232, 239, 255] });
       else if (l.cls) tableRow([rotulo, ...vals], { bold: true });
       else tableRow([rotulo, ...vals]);
+      if (l.liq) {
+        // Líquido logo abaixo do bruto, menor e em verde (mesma linha lógica)
+        y -= 1.6; doc.setFontSize(7.5);
+        tableRow(['', ...res.map(r => 'líq. ' + money(r[l.liq]))], { color: [15, 122, 76] });
+        doc.setFontSize(8.5); y += 0.6;
+      }
       if (l.aq) {
         res[0].aqDetalhado.forEach((d, i) => {
           tableRow([d.label, ...res.map(r => money(r.aqDetalhado[i] ? r.aqDetalhado[i].valor : 0))], { indent: 5, color: [100, 112, 138] });
