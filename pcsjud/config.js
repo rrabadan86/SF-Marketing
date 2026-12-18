@@ -20,21 +20,22 @@ window.PCSJUD_CONFIG = {
 
   // ---------------------------------------------------------------------------
   // Funções comissionadas (FC) e cargos em comissão (CJ) – valor mensal integral
+  // CJ: coluna "optante pelo cargo efetivo (65%)" da tabela oficial.
   // Valores VIGENTES (cenário ATUAL). O simulador aplica 8% em 2027 e 8% em 2028.
   // Também é a base da substituição (valor ÷ dias do mês × dias substituídos).
   // Para incluir/remover uma função, basta incluir/remover a linha: as listas da tela acompanham.
   // ---------------------------------------------------------------------------
   funcoes: {
-    'FC-1': 1215.34,
-    'FC-2': 1413.14,
-    'FC-3': 1644.51,
-    'FC-4': 2313.27,
+    'FC-1': 1312.57,
+    'FC-2': 1526.19,
+    'FC-3': 1776.07,
+    'FC-4': 2498.33,
     'FC-5': 2875.02,
-    'FC-6': 3663.72,
-    'CJ-1': 7143.98,
-    'CJ-2': 8822.98,
-    'CJ-3': 10029.93,
-    'CJ-4': 11322.60
+    'FC-6': 3956.81,
+    'CJ-1': 7715.50,
+    'CJ-2': 9528.81,
+    'CJ-3': 10832.33,
+    'CJ-4': 12228.40
   },
 
   // ---------------------------------------------------------------------------
