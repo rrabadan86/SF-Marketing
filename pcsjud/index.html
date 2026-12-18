@@ -263,6 +263,7 @@
     .mbar-itens.cabe .mbar-item { flex: 1 1 0; min-width: 0; }
     .mbar-itens.cabe .mbar-item b { font-size: clamp(12.5px, 3.9vw, 15px); white-space: nowrap; }
     .mbar-itens.cabe .mbar-d { white-space: normal; font-size: clamp(10px, 2.9vw, 11px); }
+    .mbar-itens.cabe .mbar-item small { white-space: nowrap; letter-spacing: 0; font-size: clamp(9px, 2.7vw, 10.5px); }
     body { padding-bottom: 116px; }
   }
   .aq-toggle { text-align: left;
@@ -309,7 +310,7 @@
     <div>
       <div class="brand">paineis.tech · PCS Judiciário</div>
       <h1>Simulador da Remuneração de TIC – PJU</h1>
-      <p>Compare a remuneração atual com as propostas de reajuste para 2027 e 2028.</p>
+      <p>Compare a remuneração atual com as propostas de reajuste para julho/2027 e julho/2028.</p>
     </div>
     <button id="gerar-pdf-top" class="btn btn-light" type="button">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -507,9 +508,9 @@
   // Cada ano mostra o padrão selecionado deslocado pelos "passos" de progressão
   // (ATUAL: padrão; 2027: padrão e padrão+1; 2028: padrão+1 e padrão+2), se existirem.
   const ANOS = [
-    { id: '2026_jul', nome: 'ATUAL',         reajuste: 1.08,               passos: [0] },
-    { id: '2027',     nome: 'Proposta 2027', reajuste: 1.08 * 1.08,        passos: [0, 1] },
-    { id: '2028',     nome: 'Proposta 2028', reajuste: 1.08 * 1.08 * 1.08, passos: [1, 2] }
+    { id: '2026_jul', nome: 'Julho/2026',    reajuste: 1.08,               passos: [0] },
+    { id: '2027',     nome: 'Proposta Julho/27', reajuste: 1.08 * 1.08,        passos: [0, 1] },
+    { id: '2028',     nome: 'Proposta Julho/28', reajuste: 1.08 * 1.08 * 1.08, passos: [1, 2] }
   ];
 
   function montarCenarios(cargo, padrao) {
@@ -812,6 +813,9 @@
     return `<td class="num${v < 0 ? ' neg' : ''}${gs(c)}" data-c="${c.idx}">${fmt(v)}</td>`;
   }
 
+  // Nome curto do cenário: Julho/2026, Julho/27, Julho/28
+  const curto = r => r.titulo.replace('Proposta ', '');
+
   function agruparPorAno(res) {
     const grupos = [];
     res.forEach(c => {
@@ -839,7 +843,7 @@
           <div class="kpi-line">
             <div class="kpi-line-head">
               <span class="chip">${c.padrao}${c.padrao !== base.padrao ? ' <small>progressão</small>' : ''}</span>
-              ${i === 0 ? '<span class="badge neutral">Base</span>' : variacaoBadge(c.totalLiquido, anterior(i, k).totalLiquido, `vs ${anterior(i, k).ano === 0 ? 'ATUAL' : '2027'} ${anterior(i, k).padrao}`)}
+              ${i === 0 ? '<span class="badge neutral">Base</span>' : variacaoBadge(c.totalLiquido, anterior(i, k).totalLiquido, `vs ${curto(anterior(i, k))} ${anterior(i, k).padrao}`)}
             </div>
             <div class="kpi-net num">${fmt(c.totalLiquido)}</div>
             <div class="kpi-sub">Líquido · Bruto <b class="num">${fmt(c.totalBruto)}</b></div>
@@ -893,7 +897,7 @@
   const abasHtml = res => `
         <div class="cen-tabs" role="tablist" aria-label="Cenário exibido">
           ${res.map(r => `<button type="button" role="tab" class="cen-tab" data-c="${r.idx}" aria-selected="${r.idx === colAtiva}">
-            <small>${r.ano === 0 ? 'Atual' : r.titulo.replace('Proposta ', '')}</small>${r.padrao}</button>`).join('')}
+            <small>${curto(r)}</small>${r.padrao}</button>`).join('')}
         </div>`;
   const tabelaHtml = (res, rows) => `
         <div class="table-wrap">
@@ -935,7 +939,7 @@
     // Ano a ano: ATUAL → cada coluna de 2027; cada coluna de 2027 → coluna correspondente de 2028
     // (A1: ATUAL A1→2027 A1 e A2; 2027 A1→2028 A2; 2027 A2→2028 A3)
     const g = agruparPorAno(res);
-    const nome = r => `${r.ano === 0 ? 'ATUAL' : r.titulo.replace('Proposta ', '')} (${r.padrao})`;
+    const nome = r => `${curto(r)} (${r.padrao})`;
     const pares = [];
     for (let ano = 1; ano < g.length; ano++) {
       const ant = g[ano - 1].cols, atu = g[ano].cols;
@@ -976,8 +980,8 @@
           </table>
         </div>
         <div class="footnote">
-          Premissas: progressão de um padrão por ano (2027: padrão selecionado e seguinte; 2028: seguinte e subsequente, quando existirem);
-          reajuste de 8% ao ano sobre VB, CJ/FC e VR (ATUAL = jul/2026); PSS e IRPF pelas tabelas progressivas de ${CFG.previdencia.ano};
+          Premissas: progressão de um padrão por ano (Julho/27: padrão selecionado e seguinte; Julho/28: seguinte e subsequente, quando existirem);
+          reajuste de 8% ao ano sobre VB, CJ/FC e VR (base = julho/2026); PSS e IRPF pelas tabelas progressivas de ${CFG.previdencia.ano};
           Funpresp (${funprespRotulo}) sobre VB + GAJ + GAPTIC + AQ de títulos (sem AQ treinamento) acima de ${fmt(TETO_INSS_PROPOSTO)};
           rendimentos tributáveis sem auxílios; GAACTA isenta de IRPF/Funpresp.
         </div>
@@ -994,9 +998,9 @@
         const dif = r.totalLiquido - ant.totalLiquido;
         const perc = ant.totalLiquido ? dif / ant.totalLiquido * 100 : 0;
         const v = fmt(Math.abs(dif)).replace(/^R\$\s*/, '');
-        d = `<span class="mbar-d${dif < 0 ? ' down' : ''}" title="Líquido vs ${ant.ano === 0 ? 'ATUAL' : '2027'} ${ant.padrao}">${dif < 0 ? '▼' : '▲'} ${v} · ${pct(Math.abs(perc))}</span>`;
+        d = `<span class="mbar-d${dif < 0 ? ' down' : ''}" title="Líquido vs ${curto(ant)} ${ant.padrao}">${dif < 0 ? '▼' : '▲'} ${v} · ${pct(Math.abs(perc))}</span>`;
       }
-      return `<div class="mbar-item"><small>${r.ano === 0 ? 'Atual' : r.titulo.replace('Proposta ', '')} · ${r.padrao}</small><b>${fmt(r.totalLiquido)}</b><br>${d}</div>`;
+      return `<div class="mbar-item"><small>${curto(r)} · ${r.padrao}</small><b>${fmt(r.totalLiquido)}</b><br>${d}</div>`;
     }).join('')).join('');
   }
 
