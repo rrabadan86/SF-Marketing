@@ -212,7 +212,7 @@
   .table-wrap.rolando .comp td:first-child, .table-wrap.rolando .comp th:first-child { box-shadow: 6px 0 8px -6px rgba(16,24,40,.25); }
 
   /* Abas de cenário e cartões de evolução (somente celular) */
-  .cen-tabs, .evo-cards { display: none; }
+  .cen-tabs { display: none; }
   @media (max-width: 640px) {
     .cen-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 0 12px 12px; scrollbar-width: none; }
     .cen-tab {
@@ -229,13 +229,6 @@
     .comp tr.sub td:first-child { padding-left: 22px; }
     .table-wrap { overflow-x: visible; }
 
-    .evo-tabela { display: none; }
-    .evo-cards { display: grid; gap: 10px; padding: 0 12px 14px; }
-    .evo-card { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
-    .evo-tit { font-weight: 700; font-size: 13.5px; margin-bottom: 8px; }
-    .evo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
-    .evo-grid small { display: block; font-size: 11px; color: var(--muted); }
-    .evo-grid b { font-size: 14.5px; font-variant-numeric: tabular-nums; }
   }
 
   /* Barra de resumo fixa (somente celular/tablet) */
@@ -251,8 +244,20 @@
     .mbar-item { flex: 0 0 auto; }
     .mbar-item small { display: block; font-size: 10.5px; color: #9fc3ff; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
     .mbar-item b { font-size: 15px; font-variant-numeric: tabular-nums; }
-    .mbar-cta { font-size: 11px; color: #c9d6ee; margin-top: 2px; }
-    body { padding-bottom: 76px; }
+    .mbar-cta { font-size: 11px; color: #c9d6ee; margin-top: 6px; }
+    .mbar-d { display: inline-block; margin-top: 3px; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums;
+      color: #7ef0b4; background: rgba(126,240,180,.12); padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
+    .mbar-d.down { color: #ffb4b4; background: rgba(255,140,140,.14); }
+    .mbar-d.base { color: #9fb2d4; background: rgba(255,255,255,.07); font-weight: 600; }
+    /* No celular/tablet a evolução vai para a barra; fica só a nota de premissas */
+    .evo-sec > .section-head, .evo-sec .evo-tabela { display: none; }
+    .evo-sec .footnote { border-top: 0; }
+    /* Até 3 cenários: colunas dividem a largura; com mais, a barra rola na horizontal */
+    .mbar-itens.cabe { gap: 8px; overflow: visible; }
+    .mbar-itens.cabe .mbar-item { flex: 1 1 0; min-width: 0; }
+    .mbar-itens.cabe .mbar-item b { font-size: clamp(12.5px, 3.9vw, 15px); white-space: nowrap; }
+    .mbar-itens.cabe .mbar-d { white-space: normal; font-size: clamp(10px, 2.9vw, 11px); }
+    body { padding-bottom: 116px; }
   }
   .aq-toggle { text-align: left;
     appearance: none; border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--text);
@@ -452,7 +457,7 @@
 
 <div class="mbar" id="mbar" role="button" tabindex="0" aria-label="Ver resultados">
   <div class="mbar-itens" id="mbar-itens"></div>
-  <div class="mbar-cta">Líquido mensal · toque para ver o detalhamento ↓</div>
+  <div class="mbar-cta">Líquido · variação vs ano anterior · toque p/ detalhar ↓</div>
 </div>
 
 <footer class="footer">
@@ -866,20 +871,8 @@
         <td class="num ${cls(c.percLiquido)}">${pct(c.percLiquido)}</td>
       </tr>`).join('');
     return `
-      <section class="card section">
+      <section class="card section evo-sec">
         <div class="section-head"><h3>Evolução entre cenários</h3><span>Diferença mensal em relação ao ano anterior</span></div>
-        <div class="evo-cards">
-          ${comparativos(res).map(c => `
-            <div class="evo-card">
-              <div class="evo-tit">${c.label}</div>
-              <div class="evo-grid">
-                <div><small>Dif. bruto</small><b class="${cls(c.difBruto)}">${fmt(c.difBruto)}</b></div>
-                <div><small>Aumento bruto</small><b class="${cls(c.percBruto)}">${pct(c.percBruto)}</b></div>
-                <div><small>Dif. líquido</small><b class="${cls(c.difLiquido)}">${fmt(c.difLiquido)}</b></div>
-                <div><small>Aumento líquido</small><b class="${cls(c.percLiquido)}">${pct(c.percLiquido)}</b></div>
-              </div>
-            </div>`).join('')}
-        </div>
         <div class="table-wrap evo-tabela">
           <table>
             <thead><tr><th>Comparativo</th><th>Dif. bruto</th><th>Aumento bruto</th><th>Dif. líquido</th><th>Aumento líquido</th></tr></thead>
@@ -895,6 +888,22 @@
       </section>`;
   }
 
+  function renderMbar(res) {
+    // Mesmo pareamento da evolução: coluna k do ano compara com a coluna k do ano anterior
+    const grupos = agruparPorAno(res);
+    return grupos.map((g, i) => g.cols.map((r, k) => {
+      let d = '<span class="mbar-d base">base</span>';
+      if (i > 0) {
+        const ant = grupos[i - 1].cols[Math.min(k, grupos[i - 1].cols.length - 1)];
+        const dif = r.totalLiquido - ant.totalLiquido;
+        const perc = ant.totalLiquido ? dif / ant.totalLiquido * 100 : 0;
+        const v = fmt(Math.abs(dif)).replace(/^R\$\s*/, '');
+        d = `<span class="mbar-d${dif < 0 ? ' down' : ''}" title="Líquido vs ${ant.ano === 0 ? 'ATUAL' : '2027'} ${ant.padrao}">${dif < 0 ? '▼' : '▲'} ${v} · ${pct(Math.abs(perc))}</span>`;
+      }
+      return `<div class="mbar-item"><small>${r.ano === 0 ? 'Atual' : r.titulo.replace('Proposta ', '')} · ${r.padrao}</small><b>${fmt(r.totalLiquido)}</b><br>${d}</div>`;
+    }).join('')).join('');
+  }
+
   function calcular() {
     try {
       const p = readInputs();
@@ -903,8 +912,8 @@
       if (colAtiva >= res.length) colAtiva = 0;
       ultimo = { p, res };
       el.results.innerHTML = renderKpis(res) + renderComposicao(res) + renderEvolucao(res);
-      $('mbar-itens').innerHTML = res.map(r => `
-        <div class="mbar-item"><small>${r.ano === 0 ? 'Atual' : r.titulo.replace('Proposta ', '')} · ${r.padrao}</small><b>${fmt(r.totalLiquido)}</b></div>`).join('');
+      $('mbar-itens').innerHTML = renderMbar(res);
+      $('mbar-itens').classList.toggle('cabe', res.length <= 3);
       aplicarAba();
       el.results.querySelectorAll('.table-wrap').forEach(w => w.addEventListener('scroll', () => w.classList.toggle('rolando', w.scrollLeft > 0), { passive: true }));
     } catch (err) {
