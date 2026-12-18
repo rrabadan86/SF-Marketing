@@ -259,7 +259,7 @@
       <h4 class="group-title">Cargo e função</h4>
       <div class="field">
         <label for="cargo">Cargo</label>
-        <select id="cargo">
+        <select autocomplete="off" id="cargo">
           <option value="analista">Analista Judiciário</option>
           <option value="tecnico">Técnico Judiciário</option>
         </select>
@@ -267,29 +267,29 @@
       <div class="row-2">
         <div class="field">
           <label for="classe-padrao">Classe/Padrão</label>
-          <select id="classe-padrao"></select>
+          <select autocomplete="off" id="classe-padrao"></select>
         </div>
         <div class="field">
           <label for="cj-fc">CJ/FC</label>
-          <select id="cj-fc"></select>
+          <select autocomplete="off" id="cj-fc"></select>
         </div>
       </div>
       <div class="toggle-row" data-extra="substituicao" style="margin-top:4px">
-        <label class="lbl"><span class="switch"><input type="checkbox" id="substituicao"><span class="knob"></span></span>Substituição de CJ/FC</label>
+        <label class="lbl"><span class="switch"><input autocomplete="off" type="checkbox" id="substituicao"><span class="knob"></span></span>Substituição de CJ/FC</label>
       </div>
       <div class="row-2 sub-campos" data-extra-of="substituicao">
         <div class="field">
           <label for="sub-funcao">Função substituída</label>
-          <select id="sub-funcao"></select>
+          <select autocomplete="off" id="sub-funcao"></select>
         </div>
         <div class="field">
           <label for="sub-dias">Dias substituídos</label>
-          <input type="number" id="sub-dias" value="4" min="0" max="31">
+          <input autocomplete="off" type="number" id="sub-dias" value="4" min="0" max="31">
         </div>
       </div>
       <div class="field sub-campos" data-extra-of="substituicao">
         <label for="sub-mes">Mês em que substituiu (MÊS/REF. no contracheque)</label>
-        <select id="sub-mes">
+        <select autocomplete="off" id="sub-mes">
             <option value="31">Janeiro (31 dias)</option>
             <option value="28">Fevereiro (28 dias)</option>
             <option value="31">Março (31 dias)</option>
@@ -312,15 +312,15 @@
       <div class="field">
         <label id="lbl-gaptic">GAS/GAE/GAPTIC</label>
         <div class="seg" role="radiogroup" aria-labelledby="lbl-gaptic">
-          <input type="radio" name="gaptic" id="gaptic-nao" value="nao" checked><label for="gaptic-nao">Não</label>
-          <input type="radio" name="gaptic" id="gaptic-sim" value="sim"><label for="gaptic-sim">Sim</label>
+          <input autocomplete="off" type="radio" name="gaptic" id="gaptic-nao" value="nao" checked><label for="gaptic-nao">Não</label>
+          <input autocomplete="off" type="radio" name="gaptic" id="gaptic-sim" value="sim"><label for="gaptic-sim">Sim</label>
         </div>
       </div>
       <div class="field">
         <label id="lbl-gaacta">GAACTA (35% líquido)</label>
         <div class="seg" role="radiogroup" aria-labelledby="lbl-gaacta">
-          <input type="radio" name="gaacta" id="gaacta-nao" value="nao" checked><label for="gaacta-nao">Não</label>
-          <input type="radio" name="gaacta" id="gaacta-sim" value="sim"><label for="gaacta-sim">Sim</label>
+          <input autocomplete="off" type="radio" name="gaacta" id="gaacta-nao" value="nao" checked><label for="gaacta-nao">Não</label>
+          <input autocomplete="off" type="radio" name="gaacta" id="gaacta-sim" value="sim"><label for="gaacta-sim">Sim</label>
         </div>
       </div>
     </section>
@@ -328,26 +328,26 @@
     <section class="group">
       <h4 class="group-title">Qualificações</h4>
       <div class="toggle-row">
-        <label class="lbl"><span class="switch"><input type="checkbox" id="doutorado"><span class="knob"></span></span>Doutorado</label>
+        <label class="lbl"><span class="switch"><input autocomplete="off" type="checkbox" id="doutorado"><span class="knob"></span></span>Doutorado</label>
       </div>
       <div class="toggle-row">
-        <label class="lbl"><span class="switch"><input type="checkbox" id="mestrado"><span class="knob"></span></span>Mestrado</label>
+        <label class="lbl"><span class="switch"><input autocomplete="off" type="checkbox" id="mestrado"><span class="knob"></span></span>Mestrado</label>
       </div>
       <div class="toggle-row" data-extra="especializacao">
-        <label class="lbl"><span class="switch"><input type="checkbox" id="especializacao" checked><span class="knob"></span></span>Especialização</label>
-        <div class="extra"><input type="number" id="especializacao-qtd" value="2" min="1" aria-label="Quantidade de especializações"></div>
+        <label class="lbl"><span class="switch"><input autocomplete="off" type="checkbox" id="especializacao" checked><span class="knob"></span></span>Especialização</label>
+        <div class="extra"><input autocomplete="off" type="number" id="especializacao-qtd" value="2" min="1" aria-label="Quantidade de especializações"></div>
       </div>
       <div class="toggle-row">
-        <label class="lbl"><span class="switch"><input type="checkbox" id="graduacao"><span class="knob"></span></span>2ª Graduação</label>
+        <label class="lbl"><span class="switch"><input autocomplete="off" type="checkbox" id="graduacao"><span class="knob"></span></span>2ª Graduação</label>
       </div>
       <div class="toggle-row" data-extra="certificacao">
-        <label class="lbl"><span class="switch"><input type="checkbox" id="certificacao"><span class="knob"></span></span>Certificação profissional</label>
-        <div class="extra"><input type="number" id="certificacao-qtd" value="1" min="1" aria-label="Quantidade de certificações"></div>
+        <label class="lbl"><span class="switch"><input autocomplete="off" type="checkbox" id="certificacao"><span class="knob"></span></span>Certificação profissional</label>
+        <div class="extra"><input autocomplete="off" type="number" id="certificacao-qtd" value="1" min="1" aria-label="Quantidade de certificações"></div>
       </div>
       <div class="toggle-row" data-extra="capacitacao">
-        <label class="lbl"><span class="switch"><input type="checkbox" id="capacitacao" checked><span class="knob"></span></span>Ações de capacitação</label>
+        <label class="lbl"><span class="switch"><input autocomplete="off" type="checkbox" id="capacitacao" checked><span class="knob"></span></span>Ações de capacitação</label>
         <div class="extra">
-          <select id="capacitacao-horas" aria-label="Horas de capacitação">
+          <select autocomplete="off" id="capacitacao-horas" aria-label="Horas de capacitação">
             <option value="0">0h</option>
             <option value="120">120h</option>
             <option value="180">180h</option>
@@ -362,26 +362,26 @@
     <section class="group">
       <h4 class="group-title">Benefícios e ajustes</h4>
       <div class="toggle-row" data-extra="auxilio-creche">
-        <label class="lbl"><span class="switch"><input type="checkbox" id="auxilio-creche" checked><span class="knob"></span></span>Auxílio pré-escolar</label>
-        <div class="extra"><input type="number" id="auxilio-creche-qtd" value="1" min="0" aria-label="Quantidade de dependentes no auxílio pré-escolar"></div>
+        <label class="lbl"><span class="switch"><input autocomplete="off" type="checkbox" id="auxilio-creche" checked><span class="knob"></span></span>Auxílio pré-escolar</label>
+        <div class="extra"><input autocomplete="off" type="number" id="auxilio-creche-qtd" value="1" min="0" aria-label="Quantidade de dependentes no auxílio pré-escolar"></div>
       </div>
       <div class="field" style="margin-top:10px">
         <label for="dependentes-irpf">Dependentes (IRPF)</label>
-        <input type="number" id="dependentes-irpf" value="2" min="0">
+        <input autocomplete="off" type="number" id="dependentes-irpf" value="2" min="0">
       </div>
       <div class="row-2">
         <div class="field">
           <label for="outras-receitas">Outras receitas</label>
-          <div class="input-prefix"><span>R$</span><input type="number" id="outras-receitas" value="1130" step="0.01"></div>
+          <div class="input-prefix"><span>R$</span><input autocomplete="off" type="number" id="outras-receitas" value="1130" step="0.01"></div>
         </div>
         <div class="field">
           <label for="outras-despesas">Outras despesas</label>
-          <div class="input-prefix"><span>R$</span><input type="number" id="outras-despesas" value="1998.96" step="0.01"></div>
+          <div class="input-prefix"><span>R$</span><input autocomplete="off" type="number" id="outras-despesas" value="1998.96" step="0.01"></div>
         </div>
       </div>
       <div class="field">
         <label for="emprestimos">Empréstimos consignados atuais (parcelas)</label>
-        <div class="input-prefix"><span>R$</span><input type="number" id="emprestimos" value="" placeholder="0,00" min="0" step="0.01"></div>
+        <div class="input-prefix"><span>R$</span><input autocomplete="off" type="number" id="emprestimos" value="" placeholder="0,00" min="0" step="0.01"></div>
         <div class="hint">Entra nos descontos e abate a margem consignável.</div>
       </div>
     </section>
