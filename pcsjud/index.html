@@ -94,6 +94,7 @@
   .field { margin-bottom: 10px; }
   .field:last-child { margin-bottom: 0; }
   .field label { display: block; font-size: 12.5px; font-weight: 500; color: #3a4660; margin-bottom: 4px; }
+  .row-2 .field label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   select, input[type=number] {
     width: 100%; font: inherit; color: var(--text); background: #fff;
@@ -102,6 +103,7 @@
   }
   select:focus, input[type=number]:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37,99,235,.15); }
   input[type=number] { font-variant-numeric: tabular-nums; }
+  select { min-height: 38px; }
   .input-prefix { position: relative; }
   .input-prefix span { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--faint); font-size: 13px; }
   .input-prefix input { padding-left: 32px; }
@@ -431,7 +433,7 @@
           <input autocomplete="off" type="number" id="dependentes-irpf" value="2" min="0">
         </div>
         <div class="field">
-          <label for="funpresp-aliq">Funpresp-Jud (alíquota)</label>
+          <label for="funpresp-aliq" title="Alíquota de contribuição à Funpresp-Jud">Funpresp-Jud</label>
           <select id="funpresp-aliq" autocomplete="off">
             <option value="0">Nenhuma</option>
             <option value="0.085" selected>8,5%</option>
