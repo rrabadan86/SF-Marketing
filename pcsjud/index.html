@@ -202,7 +202,33 @@
   tr.strong td { font-weight: 700; }
   tr.total td { font-weight: 800; font-size: 15px; background: var(--blue-soft); color: var(--navy-900); border-bottom: 0; }
   tr.total-bruto td { font-weight: 700; background: #f7f9fc; }
-  .aq-toggle {
+  /* Coluna "Rubrica" fixa ao rolar a tabela para o lado */
+  .comp th:first-child, .comp td:first-child { position: sticky; left: 0; z-index: 1; background: #fff; }
+  .comp thead th:first-child { background: #f7f9fc; z-index: 2; }
+  .comp tr.grp td:first-child { position: static; background: #fbfcfe; }
+  .comp .grp-rot { position: sticky; left: 20px; }
+  .comp tr.total-bruto td:first-child { background: #f7f9fc; }
+  .comp tr.total td:first-child { background: var(--blue-soft); }
+  .table-wrap.rolando .comp td:first-child, .table-wrap.rolando .comp th:first-child { box-shadow: 6px 0 8px -6px rgba(16,24,40,.25); }
+
+  /* Barra de resumo fixa (somente celular/tablet) */
+  .mbar { display: none; }
+  @media (max-width: 1024px) {
+    .mbar {
+      display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+      background: var(--navy-900); color: #fff; box-shadow: 0 -4px 16px rgba(0,0,0,.18);
+      padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); cursor: pointer;
+      transition: transform .2s;
+    }
+    .mbar.oculta { transform: translateY(110%); }
+    .mbar-itens { display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; }
+    .mbar-item { flex: 0 0 auto; }
+    .mbar-item small { display: block; font-size: 10.5px; color: #9fc3ff; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+    .mbar-item b { font-size: 15px; font-variant-numeric: tabular-nums; }
+    .mbar-cta { font-size: 11px; color: #c9d6ee; margin-top: 2px; }
+    body { padding-bottom: 76px; }
+  }
+  .aq-toggle { text-align: left;
     appearance: none; border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--text);
     cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
   }
@@ -397,6 +423,11 @@
   <!-- ================= Resultados ================= -->
   <div id="results" aria-live="polite"></div>
 </main>
+
+<div class="mbar oculta" id="mbar" role="button" tabindex="0" aria-label="Ver resultados">
+  <div class="mbar-itens" id="mbar-itens"></div>
+  <div class="mbar-cta">Líquido mensal · toque para ver o detalhamento ↓</div>
+</div>
 
 <footer class="footer">
   Simulação de caráter informativo, sem valor oficial. Consulte a legislação e a unidade de gestão de pessoas do seu órgão.
@@ -724,7 +755,7 @@
 
   function renderComposicao(res) {
     const rows = LINHAS.map(l => {
-      if (l.grupo) return `<tr class="grp"><td colspan="${res.length + 1}">${l.grupo}</td></tr>`;
+      if (l.grupo) return `<tr class="grp"><td colspan="${res.length + 1}"><span class="grp-rot">${l.grupo}</span></td></tr>`;
       const vals = res.map(r => r[l.key]);
       const zero = vals.every(v => Math.abs(v) < 0.005);
       const cls = [l.cls, zero && !l.cls ? 'zero' : ''].filter(Boolean).join(' ');
@@ -828,10 +859,25 @@
       const res = simular(p);
       ultimo = { p, res };
       el.results.innerHTML = renderKpis(res) + renderComposicao(res) + renderEvolucao(res);
+      $('mbar-itens').innerHTML = res.map(r => `
+        <div class="mbar-item"><small>${r.ano === 0 ? 'Atual' : r.titulo.replace('Proposta ', '')} · ${r.padrao}</small><b>${fmt(r.totalLiquido)}</b></div>`).join('');
+      el.results.querySelectorAll('.table-wrap').forEach(w => w.addEventListener('scroll', () => w.classList.toggle('rolando', w.scrollLeft > 0), { passive: true }));
     } catch (err) {
       console.error('Erro no cálculo:', err);
       el.results.innerHTML = '<div class="card error">Ocorreu um erro. Verifique os valores de entrada.</div>';
     }
+  }
+
+  // Barra de resumo no celular: aparece enquanto os resultados não estão na tela
+  const mbar = $('mbar');
+  const irParaResultados = () => el.results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  mbar.addEventListener('click', irParaResultados);
+  mbar.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); irParaResultados(); } });
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([e]) => mbar.classList.toggle('oculta', e.isIntersecting || e.boundingClientRect.top < 0))
+      .observe(el.results);
+  } else {
+    mbar.classList.remove('oculta');
   }
 
   // Expandir/recolher detalhes do AQ
