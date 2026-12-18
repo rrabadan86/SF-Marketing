@@ -138,6 +138,7 @@
   .switch input:checked + .knob { background: var(--accent); }
   .switch input:checked + .knob::after { transform: translateX(14px); }
   .switch input:focus-visible + .knob { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .sub-campos[hidden] { display: none; }
   .hint { color: var(--faint); font-size: 11.5px; margin-top: 6px; }
 
   /* ---------- Resultados ---------- */
@@ -285,6 +286,31 @@
           </select>
         </div>
       </div>
+      <div class="toggle-row" data-extra="substituicao" style="margin-top:4px">
+        <label class="lbl"><span class="switch"><input type="checkbox" id="substituicao"><span class="knob"></span></span>Substituição de CJ/FC</label>
+      </div>
+      <div class="row-2 sub-campos" data-extra-of="substituicao">
+        <div class="field">
+          <label for="sub-funcao">Função substituída</label>
+          <select id="sub-funcao">
+            <option value="FC-1">FC-1</option>
+            <option value="FC-2">FC-2</option>
+            <option value="FC-3">FC-3</option>
+            <option value="FC-4" selected>FC-4</option>
+            <option value="FC-5">FC-5</option>
+            <option value="FC-6">FC-6</option>
+            <option value="CJ-1">CJ-1</option>
+            <option value="CJ-2">CJ-2</option>
+            <option value="CJ-3">CJ-3</option>
+            <option value="CJ-4">CJ-4</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="sub-dias">Dias no mês</label>
+          <input type="number" id="sub-dias" value="4" min="0" max="31">
+        </div>
+      </div>
+      <div class="hint sub-campos" data-extra-of="substituicao">Valor proporcional (função ÷ 30 × dias). Entra no IR e na GAACTA; não entra no Funpresp.</div>
     </section>
 
     <section class="group">
@@ -466,6 +492,9 @@
       cargoNome: el.cargo.options[el.cargo.selectedIndex].text,
       padrao: el.classePadrao.value,
       funcao: el.cjFc.value,
+      substituicao: $('substituicao').checked,
+      subFuncao: $('sub-funcao').value,
+      subDias: Math.min(Math.max(int($('sub-dias').value), 0), 31),
       gaptic: radio('gaptic') === 'sim',
       gaacta: radio('gaacta') === 'sim',
       doutorado: el.doutorado.checked,
@@ -575,7 +604,9 @@
       const aq = getAqProposto(vr, p);
 
       // GAACTA: 35% sobre verbas remuneratórias (exceto auxílios e outras receitas); isenta de IRPF/Funpresp
-      const baseGaacta = vb + gaj + gaptic + funcao + aq.total;
+      // Substituição: valor da função substituída (reajustado no cenário) proporcional aos dias
+      const substituicao = p.substituicao ? r2(r2(funcoes[p.subFuncao] * c.reajuste) / 30 * p.subDias) : 0;
+      const baseGaacta = vb + gaj + gaptic + funcao + substituicao + aq.total;
       const gaacta = p.gaacta ? r2(baseGaacta * 0.35) : 0;
 
       const totalBruto = baseGaacta + gaacta + VALOR_ALIMENTACAO + totalCreche + p.outrasReceitas;
@@ -590,16 +621,16 @@
       const funpresp = r2(baseFunpresp * 0.085);
 
       // IRPF: verbas remuneratórias (sem GAACTA)
-      const baseIrpf = vb + gaj + gaptic + funcao + aq.total - pss - funpresp - deducaoDependente;
+      const baseIrpf = vb + gaj + gaptic + funcao + substituicao + aq.total - pss - funpresp - deducaoDependente;
       const irpf = r2(calculateIrpfProgressiva(baseIrpf));
 
       const totalDescontos = pss + funpresp + irpf + p.outrasDespesas + p.emprestimos;
 
       // Outras informações
-      const rendTributaveis = vb + gaj + gaptic + funcao + aq.total;   // sem GAACTA e auxílios
+      const rendTributaveis = vb + gaj + gaptic + funcao + substituicao + aq.total;   // sem GAACTA e auxílios
       return {
         id: c.id, ano: c.ano, titulo: c.titulo, padrao: c.padrao, primeiraDoAno: c.primeiraDoAno, vr,
-        vb, gaj, funcao, gaptic, gaacta,
+        vb, gaj, funcao, substituicao, gaptic, gaacta,
         aq: aq.total, aqDetalhado: aq.detalhes,
         alimentacao: VALOR_ALIMENTACAO, creche: totalCreche, outrasReceitas: p.outrasReceitas,
         pss: -pss, funpresp: -funpresp, irpf: -irpf, outrasDespesas: -p.outrasDespesas, emprestimos: -p.emprestimos,
@@ -623,6 +654,7 @@
     { key: 'vb', label: 'Vencimento básico (VB)' },
     { key: 'gaj', label: 'GAJ (140%)' },
     { key: 'funcao', label: 'CJ/FC' },
+    { key: 'substituicao', label: 'Substituição de CJ/FC (proporcional)' },
     { key: 'gaptic', label: 'GAS/GAE/GAPTIC (35%)' },
     { key: 'gaacta', label: 'GAACTA (35% líquido)' },
     { key: 'aq', label: 'Adicional de Qualificação (AQ)', aq: true },
@@ -815,6 +847,7 @@
 
   // Habilita/desabilita campos extras conforme o switch
   function syncExtras() {
+    document.querySelectorAll('[data-extra-of]').forEach(n => { n.hidden = !$(n.dataset.extraOf).checked; });
     document.querySelectorAll('.toggle-row[data-extra]').forEach(row => {
       const on = $(row.dataset.extra).checked;
       row.classList.toggle('off', !on);
@@ -860,6 +893,8 @@
       ['GAACTA', p.gaacta ? 'Sim' : 'Não'], ['Dependentes IRPF', String(p.dependentes)],
       ['Auxílio pré-escolar', p.creche ? `${p.crecheQtd} dependente(s)` : 'Não'],
       ['Outras receitas', money(p.outrasReceitas)], ['Outras despesas', money(p.outrasDespesas)],
+      ['Substituição', p.substituicao ? `${p.subFuncao} – ${p.subDias} dia(s)` : 'Não'],
+      ['Empréstimos', money(p.emprestimos)],
       ['Qualificações', quals.join(', ') || 'Nenhuma']
     ];
     params.forEach(([k, v], i) => {
