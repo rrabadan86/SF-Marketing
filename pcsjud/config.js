@@ -65,6 +65,7 @@ window.PCSJUD_CONFIG = {
   irpf: {
     ano: 2026,
     deducaoPorDependente: 189.59,
+    descontoSimplificado: 607.20,    // desconto simplificado mensal: usado quando for maior que as deduções legais (ex.: 1/3 de férias)
     faixas: [
       { ate: 2428.80, aliquota: 0,     deducao: 0 },
       { ate: 2826.65, aliquota: 0.075, deducao: 182.16 },

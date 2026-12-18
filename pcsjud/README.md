@@ -40,7 +40,7 @@ Edite só o `pcsjud/config.js`:
 | `previdencia.faixas` | Faixas do PSS; o `ate` da **última faixa é o teto do INSS** (também usado no Funpresp) |
 | `funcoes` | Valores vigentes das FC/CJ (o simulador reajusta 8% em 2027 e 2028) – também usados na substituição |
 | `tetoConstitucional` | Teto constitucional exibido em "Outras informações" |
-| `irpf` | Tabela mensal do IRPF e dedução por dependente |
+| `irpf` | Tabela mensal do IRPF, dedução por dependente e desconto simplificado mensal |
 
 Depois publique (passo "Atualizar"). O `config.js` é servido sem cache, então a mudança aparece na hora.
 

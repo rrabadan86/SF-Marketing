@@ -530,6 +530,9 @@
   const PCT_GAACTA_TXT = (PCT_GAACTA * 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '%';
   document.querySelectorAll('.gaacta-pct').forEach(e => { e.textContent = PCT_GAACTA_TXT; });
   const DEDUCAO_DEPENDENTE = CFG.irpf.deducaoPorDependente;
+  const DESCONTO_SIMPLIFICADO = CFG.irpf.descontoSimplificado || 0;
+  // IRPF mensal: usa o maior entre as deduções legais e o desconto simplificado
+  const irpfSobre = (rend, deducoes) => r2(calculateIrpfProgressiva(rend - Math.max(deducoes, DESCONTO_SIMPLIFICADO)));
   const TETO_INSS_PROPOSTO = CFG.previdencia.faixas[CFG.previdencia.faixas.length - 1].ate; // teto RGPS
   const TETO_CONSTITUCIONAL = CFG.tetoConstitucional.valor;
 
@@ -711,20 +714,25 @@
       const funpresp = r2(baseFunpresp * p.funprespAliq);
 
       // IRPF: verbas remuneratórias (sem GAACTA)
-      const baseIrpf = vb + gaj + gaptic + funcao + substituicao + aq.total - pss - funpresp - deducaoDependente;
-      const irpf = r2(calculateIrpfProgressiva(baseIrpf));
+      const irpf = irpfSobre(vb + gaj + gaptic + funcao + substituicao + aq.total, pss + funpresp + deducaoDependente);
 
       const totalDescontos = pss + funpresp + irpf + p.outrasDespesas + p.emprestimos;
 
       // Outras informações
       const rendTributaveis = vb + gaj + gaptic + funcao + substituicao + aq.total;   // sem GAACTA e auxílios
+      // Base de 13º e férias: verbas permanentes (sem a substituição do mês, que no 13º entra só por avos)
+      const baseAnual = r2(vb + gaj + gaptic + funcao + aq.total);
+      // Férias: 1/3 sem PSS/Funpresp; IR em folha própria com o desconto simplificado (conferido em contracheque 12/2026)
+      const ferias = r2(baseAnual / 3);
+      const irFerias = irpfSobre(ferias, deducaoDependente);
+      const feriasLiquido = ferias - irFerias;
       // 13º: 1ª parcela = metade, sem descontos. 2ª parcela = restante − PSS, Funpresp e IRPF sobre o 13º inteiro
-      // (IRPF do 13º é tributação exclusiva: tabela mensal, com as mesmas deduções de PSS, Funpresp e dependentes)
-      const decimoTerceiro = r2(rendTributaveis);
+      // (IRPF do 13º é tributação exclusiva: tabela mensal, com as deduções de PSS, Funpresp e dependentes)
+      const decimoTerceiro = baseAnual;
       const decimoPrimeiraParcela = r2(decimoTerceiro / 2);
       const pss13 = calculatePssProgressiva(Math.min(decimoTerceiro, TETO_INSS_PROPOSTO));
       const funpresp13 = funpresp;
-      const irpf13 = r2(calculateIrpfProgressiva(decimoTerceiro - pss13 - funpresp13 - deducaoDependente));
+      const irpf13 = irpfSobre(decimoTerceiro, pss13 + funpresp13 + deducaoDependente);
       const decimoSegundaParcela = decimoTerceiro - decimoPrimeiraParcela - pss13 - funpresp13 - irpf13;
       return {
         id: c.id, ano: c.ano, titulo: c.titulo, padrao: c.padrao, primeiraDoAno: c.primeiraDoAno, vr,
@@ -738,7 +746,7 @@
         rendTributaveis,
         tetoRgps: TETO_INSS_PROPOSTO,
         remParticipacao,
-        ferias: rendTributaveis / 3,
+        ferias, feriasLiquido,
         decimoTerceiro, decimoPrimeiraParcela, decimoSegundaParcela,
         margemConsignavel: rendTributaveis * 0.35 - p.emprestimos
       };
@@ -773,9 +781,10 @@
     { key: 'tetoRgps', label: `Teto RGPS (${CFG.previdencia.ano})` },
     { key: 'remParticipacao', label: 'Remuneração de participação (Funpresp-Jud)', pdf: 'Rem. participação (Funpresp-Jud)' },
     { key: 'ferias', label: 'Férias – adicional de 1/3 (bruto)' },
+    { key: 'feriasLiquido', label: 'Férias – adicional de 1/3 (líquido)', pdf: 'Férias – 1/3 (líquido)', nota: '1/3 − IR (desconto simplificado); sem PSS e Funpresp' },
     { key: 'decimoTerceiro', label: '13º salário bruto (Gratificação Natalina)', pdf: '13º salário bruto' },
     { key: 'decimoPrimeiraParcela', label: '13º salário – 1ª parcela' },
-    { key: 'decimoSegundaParcela', label: '13º salário – 2ª parcela (líquida)', pdf: '13º – 2ª parcela (líquida)', nota: '13º − 1ª parcela − PSS, Funpresp e IR sobre o 13º' },
+    { key: 'decimoSegundaParcela', label: '13º salário – 2ª parcela (líquida, estimativa)', pdf: '13º – 2ª parcela (líq., est.)', nota: '13º − 1ª parcela − PSS, Funpresp e IR; sem avos de substituição' },
     { key: 'margemConsignavel', label: 'Margem consignável (estimativa)', pdf: 'Margem consignável (est.)', nota: '35% dos rend. tributáveis − empréstimos atuais' }
   ];
 
