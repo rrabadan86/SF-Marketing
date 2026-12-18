@@ -226,6 +226,8 @@
     .cen-tab[aria-selected="true"] small { color: #9fc3ff; }
     .comp thead { display: none; }
     .comp td.fora { display: none; }
+    .comp col { width: auto !important; }
+    .comp col.col-rub { width: 55% !important; }
     .comp th:first-child, .comp td:first-child { position: static; min-width: 0; }
     .comp td:not(:first-child) { text-align: right; padding-right: 16px; }
     .comp tr.sub td:first-child { padding-left: 22px; }
@@ -269,6 +271,11 @@
   }
   .aq-toggle svg { width: 14px; height: 14px; color: var(--muted); transition: transform .15s; }
   .aq-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+  .comp col.col-rub { width: 40%; }
+  tr.zer-tg td { padding: 8px 20px; background: #fbfcfe; font-size: 12.5px; color: var(--muted); text-align: left !important; }
+  .zer-btn { appearance: none; border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--blue); cursor: pointer; margin-right: 4px; }
+  .zer-btn:hover { text-decoration: underline; }
+  .tetos { padding: 12px 20px 14px; font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--border); }
   td .liq { display: block; font-size: 12px; font-weight: 600; color: var(--pos, #0f7a4c); margin-top: 2px; }
   td .liq span { color: var(--muted); font-weight: 500; }
   .delta-pos { color: var(--pos); font-weight: 600; }
@@ -760,34 +767,42 @@
     { grupo: 'Proventos' },
     { key: 'vb', label: 'Vencimento básico (VB)' },
     { key: 'gaj', label: 'GAJ (140%)' },
-    { key: 'funcao', label: 'CJ/FC' },
-    { key: 'substituicao', label: 'Substituição de CJ/FC (proporcional)' },
-    { key: 'gaptic', label: 'GAS/GAE/GAPTIC (35%)' },
-    { key: 'gaacta', label: `GAACTA (${PCT_GAACTA_TXT} líquido)` },
+    { key: 'funcao', opc: true, label: 'CJ/FC' },
+    { key: 'substituicao', opc: true, label: 'Substituição de CJ/FC (proporcional)' },
+    { key: 'gaptic', opc: true, label: 'GAS/GAE/GAPTIC (35%)' },
+    { key: 'gaacta', opc: true, label: `GAACTA (${PCT_GAACTA_TXT} líquido)` },
     { key: 'aq', label: 'Adicional de Qualificação (AQ)', aq: true },
     { key: 'alimentacao', label: 'Auxílio-alimentação' },
-    { key: 'creche', label: 'Auxílio pré-escolar' },
-    { key: 'outrasReceitas', label: 'Outras receitas' },
+    { key: 'creche', opc: true, label: 'Auxílio pré-escolar' },
+    { key: 'outrasReceitas', opc: true, label: 'Outras receitas' },
     { key: 'totalBruto', label: 'Total bruto', cls: 'total-bruto' },
     { grupo: 'Descontos' },
     { key: 'pss', label: 'PSS' },
     { key: 'funpresp', get label() { return `Funpresp (${funprespRotulo})`; } },
     { key: 'irpf', label: 'IRPF' },
-    { key: 'outrasDespesas', label: 'Outras despesas' },
-    { key: 'emprestimos', label: 'Empréstimos consignados' },
+    { key: 'outrasDespesas', opc: true, label: 'Outras despesas' },
+    { key: 'emprestimos', opc: true, label: 'Empréstimos consignados' },
     { key: 'totalDescontos', label: 'Total de descontos', cls: 'strong' },
     { key: 'totalLiquido', label: 'Total líquido', cls: 'total' },
-    { grupo: 'Outras informações' },
-    { key: 'tetoConstitucional', label: `Teto constitucional (${CFG.tetoConstitucional.ano})` },
+    { toggleZeradas: true },
+    { grupo: 'Outras informações (mensal)', pagina: true },
     { key: 'rendTributaveis', label: 'Rendimentos tributáveis', cls: 'strong' },
-    { key: 'tetoRgps', label: `Teto RGPS (${CFG.previdencia.ano})` },
     { key: 'remParticipacao', label: 'Remuneração de participação (Funpresp-Jud)', pdf: 'Rem. participação (Funpresp-Jud)' },
-    { key: 'ferias', liq: 'feriasLiquido', label: 'Férias – adicional de 1/3', pdf: 'Férias – 1/3 (bruto / líquido)', nota: 'bruto · líquido (IR com desconto simplificado; sem PSS/Funpresp)' },
-    { key: 'decimoTerceiro', label: '13º salário bruto (Gratificação Natalina)', pdf: '13º salário bruto' },
-    { key: 'decimoPrimeiraParcela', label: '13º salário – 1ª parcela' },
-    { key: 'decimoSegundaParcela', label: '13º salário – 2ª parcela (líquida, estimativa)', pdf: '13º – 2ª parcela (líq., est.)', nota: '13º − 1ª parcela − PSS, Funpresp e IR; sem avos de substituição' },
     { key: 'margemConsignavel', label: 'Margem consignável (estimativa)', pdf: 'Margem consignável (est.)', nota: '35% dos rend. tributáveis − empréstimos atuais' }
   ];
+  // Card "Férias e 13º salário" (valores anuais)
+  const LINHAS_ANUAIS = [
+    { grupo: 'Férias' },
+    { key: 'ferias', liq: 'feriasLiquido', label: 'Adicional de 1/3', pdf: '1/3 de férias (bruto / líquido)', nota: 'bruto · líquido (IR com desconto simplificado; sem PSS/Funpresp)' },
+    { grupo: '13º salário (Gratificação Natalina)' },
+    { key: 'decimoTerceiro', label: 'Bruto', pdf: '13º bruto' },
+    { key: 'decimoPrimeiraParcela', label: '1ª parcela', pdf: '13º – 1ª parcela' },
+    { key: 'decimoSegundaParcela', label: '2ª parcela (líquida, estimativa)', pdf: '13º – 2ª parcela (líq., est.)', nota: '13º − 1ª parcela − PSS, Funpresp e IR; sem avos de substituição' }
+  ];
+  // Rubrica opcional (opc) zerada em todos os cenários fica recolhida
+  const zerada = (l, res) => l.opc && res.every(r => Math.abs(r[l.key]) < 0.005);
+  let mostrarZeradas = false;
+  const textoTetos = () => `Teto constitucional (${CFG.tetoConstitucional.ano}): ${fmt(TETO_CONSTITUCIONAL)} · Teto RGPS (${CFG.previdencia.ano}): ${fmt(TETO_INSS_PROPOSTO)}`;
 
   let aqAberto = false;
   let ultimo = null;
@@ -832,8 +847,17 @@
       </div>`).join('')}</div>`;
   }
 
-  function renderComposicao(res) {
-    const rows = LINHAS.map(l => {
+  function linhasHtml(lista, res) {
+    return lista.map(l => {
+      if (l.toggleZeradas) {
+        const z = LINHAS.filter(x => zerada(x, res));
+        if (!z.length) return '';
+        const nomes = z.map(x => x.label.replace(/ \(.*$/, '')).join(', ');
+        return `<tr class="zer-tg"><td colspan="${res.length + 1}"><button type="button" class="zer-btn" aria-expanded="${mostrarZeradas}">
+          ${mostrarZeradas ? '▾ Ocultar' : '▸ Mostrar'} ${z.length} rubrica${z.length > 1 ? 's' : ''} zerada${z.length > 1 ? 's' : ''}</button>
+          <span>(${nomes})</span></td></tr>`;
+      }
+      if (zerada(l, res) && !mostrarZeradas) return '';
       if (l.grupo) return `<tr class="grp"><td colspan="${res.length + 1}"><span class="grp-rot">${l.grupo}</span></td></tr>`;
       const vals = res.map(r => r[l.key]);
       const zero = vals.every(v => Math.abs(v) < 0.005);
@@ -863,6 +887,37 @@
       }
       return `<tr class="${cls}"><td>${l.label}${nota}</td>${vals.map((v, j) => valorCell(v, res[j])).join('')}</tr>`;
     }).join('');
+  }
+
+  // Cabeçalho, abas (celular) e colunas com larguras iguais nas duas tabelas
+  const abasHtml = res => `
+        <div class="cen-tabs" role="tablist" aria-label="Cenário exibido">
+          ${res.map(r => `<button type="button" role="tab" class="cen-tab" data-c="${r.idx}" aria-selected="${r.idx === colAtiva}">
+            <small>${r.ano === 0 ? 'Atual' : r.titulo.replace('Proposta ', '')}</small>${r.padrao}</button>`).join('')}
+        </div>`;
+  const tabelaHtml = (res, rows) => `
+        <div class="table-wrap">
+          <table class="comp">
+            <colgroup><col class="col-rub">${res.map(() => `<col style="width:${(60 / res.length).toFixed(3)}%">`).join('')}</colgroup>
+            <thead>
+              <tr><th rowspan="2">Rubrica</th>${agruparPorAno(res).map(g => `<th class="th-year gs" colspan="${g.cols.length}">${g.titulo}</th>`).join('')}</tr>
+              <tr>${res.map(r => `<th class="th-pad${gs(r)}">${r.padrao}</th>`).join('')}</tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>`;
+
+  function renderAnuais(res) {
+    return `
+      <section class="card section">
+        <div class="section-head"><h3>Férias e 13º salário</h3><span>Valores anuais por cenário</span></div>
+        ${abasHtml(res)}
+        ${tabelaHtml(res, linhasHtml(LINHAS_ANUAIS, res))}
+      </section>`;
+  }
+
+  function renderComposicao(res) {
+    const rows = linhasHtml(LINHAS, res);
 
     return `
       <section class="card section">
@@ -870,19 +925,9 @@
           <h3>Composição da remuneração</h3>
           <span>Valores mensais por cenário e classe/padrão</span>
         </div>
-        <div class="cen-tabs" role="tablist" aria-label="Cenário exibido">
-          ${res.map(r => `<button type="button" role="tab" class="cen-tab" data-c="${r.idx}" aria-selected="${r.idx === colAtiva}">
-            <small>${r.ano === 0 ? 'Atual' : r.titulo.replace('Proposta ', '')}</small>${r.padrao}</button>`).join('')}
-        </div>
-        <div class="table-wrap">
-          <table class="comp">
-            <thead>
-              <tr><th rowspan="2">Rubrica</th>${agruparPorAno(res).map(g => `<th class="th-year gs" colspan="${g.cols.length}">${g.titulo}</th>`).join('')}</tr>
-              <tr>${res.map(r => `<th class="th-pad${gs(r)}">${r.padrao}</th>`).join('')}</tr>
-            </thead>
-            <tbody>${rows}</tbody>
-          </table>
-        </div>
+        ${abasHtml(res)}
+        ${tabelaHtml(res, rows)}
+        <div class="tetos">${textoTetos()} <span>(iguais em todos os cenários)</span></div>
       </section>`;
   }
 
@@ -964,7 +1009,7 @@
       res.forEach((r, i) => { r.idx = i; });
       if (colAtiva >= res.length) colAtiva = 0;
       ultimo = { p, res };
-      el.results.innerHTML = renderKpis(res) + renderComposicao(res) + renderEvolucao(res);
+      el.results.innerHTML = renderKpis(res) + renderComposicao(res) + renderAnuais(res) + renderEvolucao(res);
       $('mbar-itens').innerHTML = renderMbar(res);
       $('mbar-itens').classList.toggle('cabe', res.length <= 3);
       aplicarAba();
@@ -995,6 +1040,11 @@
   mbar.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); irParaResultados(); } });
 
   // Expandir/recolher detalhes do AQ
+  el.results.addEventListener('click', e => {
+    if (!e.target.closest('.zer-btn')) return;
+    mostrarZeradas = !mostrarZeradas;
+    calcular();
+  });
   el.results.addEventListener('click', e => {
     const btn = e.target.closest('.aq-toggle');
     if (!btn) return;
@@ -1097,14 +1147,18 @@
     };
     cabecalho();
 
-    LINHAS.forEach(l => {
-      if (l.grupo === 'Outras informações') {
+    const titulo = t => {
+      doc.setFontSize(11); doc.setFont('helvetica', 'bold'); doc.setTextColor(23, 32, 51);
+      doc.text(t, M, y); y += 7;
+      doc.setFontSize(8.5);
+      cabecalho();
+    };
+    const pdfLinhas = lista => lista.forEach(l => {
+      if (l.toggleZeradas || zerada(l, res)) return;
+      if (l.pagina) {
         // Seção complementar em nova página, com o cabeçalho repetido
         doc.addPage(); y = 20;
-        doc.setFontSize(11); doc.setFont('helvetica', 'bold'); doc.setTextColor(23, 32, 51);
-        doc.text('Outras informações (mensal)', M, y); y += 7;
-        doc.setFontSize(8.5);
-        cabecalho();
+        titulo(l.grupo);
         return;
       }
       if (l.grupo) { y += 1; tableRow([l.grupo.toUpperCase()], { bold: true, color: [27, 67, 128] }); return; }
@@ -1126,6 +1180,11 @@
       }
       if (y > 270) { doc.addPage(); y = 20; }
     });
+    pdfLinhas(LINHAS);
+    doc.setFontSize(7.5); doc.setFont('helvetica', 'normal'); doc.setTextColor(100, 112, 138);
+    y += 1; doc.text(textoTetos().replace(/ · /, '   |   ') + '  (iguais em todos os cenários)', M, y); y += 9;
+    titulo('Férias e 13º salário (anual)');
+    pdfLinhas(LINHAS_ANUAIS);
 
     // Evolução
     y += 6;
