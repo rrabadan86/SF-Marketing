@@ -448,6 +448,9 @@
   const fmt = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   const pct = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
   const int = (v, d = 0) => { const n = parseInt(v, 10); return Number.isFinite(n) ? n : d; };
+  // Arredondamento a centavos, como na folha de pagamento
+  const r2 = v => Math.round((v + Number.EPSILON) * 100) / 100;
+  const trunc2 = v => Math.floor((v + 1e-9) * 100) / 100;
   const num = (v, d = 0) => { const n = parseFloat(v); return Number.isFinite(n) ? n : d; };
 
   function populateClassePadrao() {
@@ -488,15 +491,15 @@
   function getAqProposto(vr, p) {
     const detalhes = [];
     let qualificacao = 0;
-    const espValor = vr * 1.0;
-    const certValor = vr * 0.5;
+    const espValor = r2(vr * 1.0);
+    const certValor = r2(vr * 0.5);
 
     if (p.doutorado) {
-      const valor = vr * 5.0;
+      const valor = r2(vr * 5.0);
       qualificacao += valor;
       detalhes.push({ label: 'AQ Doutorado (5,0x VR)', valor });
     } else if (p.mestrado) {
-      const valor = vr * 3.5;
+      const valor = r2(vr * 3.5);
       qualificacao += valor;
       detalhes.push({ label: 'AQ Mestrado (3,5x VR)', valor });
     } else {
@@ -509,7 +512,7 @@
         }
       }
       if (p.graduacao) {
-        const valor = vr * 1.0;
+        const valor = r2(vr * 1.0);
         acumulado += valor;
         outros.push({ label: 'AQ 2ª Graduação (1,0x VR)', valor });
       }
@@ -520,7 +523,7 @@
         }
       }
       // Teto de 2,0x VR
-      const teto = vr * 2.0;
+      const teto = r2(vr * 2.0);
       detalhes.push(...outros);
       if (acumulado > teto) {
         detalhes.push({ label: 'Teto AQ (máx. 2,0x VR)', valor: teto - acumulado });
@@ -532,7 +535,7 @@
 
     let capacitacao = 0;
     if (p.capacitacao && p.horas >= 120) {
-      const fator = vr * 0.2;
+      const fator = r2(vr * 0.2);
       const parcelas = Math.min(Math.floor(p.horas / 120), 3);
       for (let i = 1; i <= parcelas; i++) {
         capacitacao += fator;
@@ -546,7 +549,7 @@
   function calculatePssProgressiva(base) {
     let contrib = 0, anterior = 0;
     for (const { ate, aliquota } of CFG.previdencia.faixas) {
-      if (base > anterior) contrib += (Math.min(base, ate) - anterior) * aliquota;
+      if (base > anterior) contrib += trunc2((Math.min(base, ate) - anterior) * aliquota); // folha trunca por faixa
       anterior = ate;
     }
     return contrib;
@@ -564,30 +567,31 @@
     const funcaoBase = funcoes[p.funcao] || 0;
 
     return montarCenarios(p.cargo, p.padrao).map(c => {
-      const vb = vencimentos[p.cargo][c.padrao] * c.reajuste;
-      const gaj = vb * 1.40;
-      const gaptic = p.gaptic ? vb * 0.35 : 0;
-      const funcao = funcaoBase * c.reajuste;
-      const vr = (CJ1_BASE * c.reajuste) * 0.065;
+      const vb = r2(vencimentos[p.cargo][c.padrao] * c.reajuste);
+      const gaj = r2(vb * 1.40);
+      const gaptic = p.gaptic ? r2(vb * 0.35) : 0;
+      const funcao = r2(funcaoBase * c.reajuste);
+      const vr = r2((CJ1_BASE * c.reajuste) * 0.065);
       const aq = getAqProposto(vr, p);
 
       // GAACTA: 35% sobre verbas remuneratórias (exceto auxílios e outras receitas); isenta de IRPF/Funpresp
       const baseGaacta = vb + gaj + gaptic + funcao + aq.total;
-      const gaacta = p.gaacta ? baseGaacta * 0.35 : 0;
+      const gaacta = p.gaacta ? r2(baseGaacta * 0.35) : 0;
 
       const totalBruto = baseGaacta + gaacta + VALOR_ALIMENTACAO + totalCreche + p.outrasReceitas;
 
       // PSS sobre o teto do INSS (tabela progressiva 2026)
       const pss = calculatePssProgressiva(TETO_INSS_PROPOSTO);
 
-      // Funpresp: (VB + GAJ + GAPTIC + AQ títulos + AQ treinamento) acima do teto RGPS
-      const remParticipacao = Math.max(vb + gaj + gaptic + aq.total - TETO_INSS_PROPOSTO, 0);
+      // Funpresp: (VB + GAJ + GAPTIC + AQ títulos) acima do teto RGPS.
+      // AQ Treinamento NÃO entra (conferido em contracheque real de 12/2026).
+      const remParticipacao = r2(Math.max(vb + gaj + gaptic + aq.qualificacao - TETO_INSS_PROPOSTO, 0));
       const baseFunpresp = remParticipacao;
-      const funpresp = baseFunpresp * 0.085;
+      const funpresp = r2(baseFunpresp * 0.085);
 
       // IRPF: verbas remuneratórias (sem GAACTA)
       const baseIrpf = vb + gaj + gaptic + funcao + aq.total - pss - funpresp - deducaoDependente;
-      const irpf = calculateIrpfProgressiva(baseIrpf);
+      const irpf = r2(calculateIrpfProgressiva(baseIrpf));
 
       const totalDescontos = pss + funpresp + irpf + p.outrasDespesas + p.emprestimos;
 
@@ -782,7 +786,7 @@
         <div class="footnote">
           Premissas: progressão de um padrão por ano (2027: padrão selecionado e seguinte; 2028: seguinte e subsequente, quando existirem);
           reajuste de 8% ao ano sobre VB, CJ/FC e VR (ATUAL = jul/2026); PSS e IRPF pelas tabelas progressivas de ${CFG.previdencia.ano};
-          Funpresp de 8,5% sobre VB + GAJ + GAPTIC + AQ (títulos e treinamento) acima de ${fmt(TETO_INSS_PROPOSTO)};
+          Funpresp de 8,5% sobre VB + GAJ + GAPTIC + AQ de títulos (sem AQ treinamento) acima de ${fmt(TETO_INSS_PROPOSTO)};
           rendimentos tributáveis sem auxílios; GAACTA isenta de IRPF/Funpresp.
         </div>
       </section>`;
