@@ -271,19 +271,7 @@
         </div>
         <div class="field">
           <label for="cj-fc">CJ/FC</label>
-          <select id="cj-fc">
-            <option value="nenhum">Nenhum</option>
-            <option value="FC-1">FC-1</option>
-            <option value="FC-2">FC-2</option>
-            <option value="FC-3">FC-3</option>
-            <option value="FC-4">FC-4</option>
-            <option value="FC-5">FC-5</option>
-            <option value="FC-6">FC-6</option>
-            <option value="CJ-1">CJ-1</option>
-            <option value="CJ-2">CJ-2</option>
-            <option value="CJ-3">CJ-3</option>
-            <option value="CJ-4">CJ-4</option>
-          </select>
+          <select id="cj-fc"></select>
         </div>
       </div>
       <div class="toggle-row" data-extra="substituicao" style="margin-top:4px">
@@ -292,25 +280,31 @@
       <div class="row-2 sub-campos" data-extra-of="substituicao">
         <div class="field">
           <label for="sub-funcao">Função substituída</label>
-          <select id="sub-funcao">
-            <option value="FC-1">FC-1</option>
-            <option value="FC-2">FC-2</option>
-            <option value="FC-3">FC-3</option>
-            <option value="FC-4">FC-4</option>
-            <option value="FC-5" selected>FC-5</option>
-            <option value="FC-6">FC-6</option>
-            <option value="CJ-1">CJ-1</option>
-            <option value="CJ-2">CJ-2</option>
-            <option value="CJ-3">CJ-3</option>
-            <option value="CJ-4">CJ-4</option>
-          </select>
+          <select id="sub-funcao"></select>
         </div>
         <div class="field">
-          <label for="sub-dias">Dias no mês</label>
+          <label for="sub-dias">Dias substituídos</label>
           <input type="number" id="sub-dias" value="4" min="0" max="31">
         </div>
       </div>
-      <div class="hint sub-campos" data-extra-of="substituicao">Valor proporcional (função ÷ 30 × dias). Entra no IR e na GAACTA; não entra no Funpresp.</div>
+      <div class="field sub-campos" data-extra-of="substituicao">
+        <label for="sub-mes">Mês da substituição</label>
+        <select id="sub-mes">
+            <option value="31">Janeiro (31 dias)</option>
+            <option value="28">Fevereiro (28 dias)</option>
+            <option value="31">Março (31 dias)</option>
+            <option value="30">Abril (30 dias)</option>
+            <option value="31">Maio (31 dias)</option>
+            <option value="30">Junho (30 dias)</option>
+            <option value="31">Julho (31 dias)</option>
+            <option value="31">Agosto (31 dias)</option>
+            <option value="30">Setembro (30 dias)</option>
+            <option value="31" selected>Outubro (31 dias)</option>
+            <option value="30">Novembro (30 dias)</option>
+            <option value="31">Dezembro (31 dias)</option>
+        </select>
+      </div>
+      <div class="hint sub-campos" data-extra-of="substituicao">Valor proporcional: função ÷ dias do mês × dias substituídos. Entra no IR e na GAACTA; não entra no Funpresp.</div>
     </section>
 
     <section class="group">
@@ -495,6 +489,8 @@
       substituicao: $('substituicao').checked,
       subFuncao: $('sub-funcao').value,
       subDias: Math.min(Math.max(int($('sub-dias').value), 0), 31),
+      subDiasMes: int($('sub-mes').value, 30),
+      subMesNome: $('sub-mes').options[$('sub-mes').selectedIndex].text.split(' ')[0],
       gaptic: radio('gaptic') === 'sim',
       gaacta: radio('gaacta') === 'sim',
       doutorado: el.doutorado.checked,
@@ -599,13 +595,15 @@
       const vb = r2(vencimentos[p.cargo][c.padrao] * c.reajuste);
       const gaj = r2(vb * 1.40);
       const gaptic = p.gaptic ? r2(vb * 0.35) : 0;
-      const funcao = r2(funcaoBase * c.reajuste);
+      // Funções: valores vigentes (ATUAL) no config.js; reajuste só a partir de 2027
+      const fatorFuncao = c.reajuste / ANOS[0].reajuste;
+      const funcao = r2(funcaoBase * fatorFuncao);
       const vr = r2((CJ1_BASE * c.reajuste) * 0.065);
       const aq = getAqProposto(vr, p);
 
       // GAACTA: 35% sobre verbas remuneratórias (exceto auxílios e outras receitas); isenta de IRPF/Funpresp
       // Substituição: valor da função substituída (reajustado no cenário) proporcional aos dias
-      const substituicao = p.substituicao ? r2(r2(funcoes[p.subFuncao] * c.reajuste) / 30 * p.subDias) : 0;
+      const substituicao = p.substituicao ? r2(r2((funcoes[p.subFuncao] || 0) * fatorFuncao) / p.subDiasMes * p.subDias) : 0;
       const baseGaacta = vb + gaj + gaptic + funcao + substituicao + aq.total;
       const gaacta = p.gaacta ? r2(baseGaacta * 0.35) : 0;
 
@@ -893,7 +891,7 @@
       ['GAACTA', p.gaacta ? 'Sim' : 'Não'], ['Dependentes IRPF', String(p.dependentes)],
       ['Auxílio pré-escolar', p.creche ? `${p.crecheQtd} dependente(s)` : 'Não'],
       ['Outras receitas', money(p.outrasReceitas)], ['Outras despesas', money(p.outrasDespesas)],
-      ['Substituição', p.substituicao ? `${p.subFuncao} – ${p.subDias} dia(s)` : 'Não'],
+      ['Substituição', p.substituicao ? `${p.subFuncao} – ${p.subDias} dia(s) em ${p.subMesNome}` : 'Não'],
       ['Empréstimos', money(p.emprestimos)],
       ['Qualificações', quals.join(', ') || 'Nenhuma']
     ];
@@ -994,6 +992,12 @@
   $('gerar-pdf-top').addEventListener('click', gerarPdf);
 
   // Inicialização
+  // Listas de funções vindas do config.js
+  const opcoesFuncoes = Object.keys(funcoes).map(f => `<option value="${f}">${f}</option>`).join('');
+  el.cjFc.innerHTML = '<option value="nenhum">Nenhum</option>' + opcoesFuncoes;
+  $('sub-funcao').innerHTML = opcoesFuncoes;
+  if (funcoes['FC-5'] !== undefined) $('sub-funcao').value = 'FC-5';
+
   el.cargo.value = 'analista';
   populateClassePadrao();
   el.classePadrao.value = 'C13';

@@ -37,7 +37,7 @@ Edite só o `pcsjud/config.js`:
 | `auxilioAlimentacao` | Auxílio-alimentação mensal |
 | `auxilioPreEscolar` | Auxílio pré-escolar (creche) por dependente |
 | `previdencia.faixas` | Faixas do PSS; o `ate` da **última faixa é o teto do INSS** (também usado no Funpresp) |
-| `funcoes` | Valores das FC/CJ (base antes do reajuste de jul/2026) – também usados na substituição |
+| `funcoes` | Valores vigentes das FC/CJ (o simulador reajusta 8% em 2027 e 2028) – também usados na substituição |
 | `tetoConstitucional` | Teto constitucional exibido em "Outras informações" |
 | `irpf` | Tabela mensal do IRPF e dedução por dependente |
 
