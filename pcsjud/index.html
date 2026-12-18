@@ -718,6 +718,14 @@
 
       // Outras informações
       const rendTributaveis = vb + gaj + gaptic + funcao + substituicao + aq.total;   // sem GAACTA e auxílios
+      // 13º: 1ª parcela = metade, sem descontos. 2ª parcela = restante − PSS, Funpresp e IRPF sobre o 13º inteiro
+      // (IRPF do 13º é tributação exclusiva: tabela mensal, com as mesmas deduções de PSS, Funpresp e dependentes)
+      const decimoTerceiro = r2(rendTributaveis);
+      const decimoPrimeiraParcela = r2(decimoTerceiro / 2);
+      const pss13 = calculatePssProgressiva(Math.min(decimoTerceiro, TETO_INSS_PROPOSTO));
+      const funpresp13 = funpresp;
+      const irpf13 = r2(calculateIrpfProgressiva(decimoTerceiro - pss13 - funpresp13 - deducaoDependente));
+      const decimoSegundaParcela = decimoTerceiro - decimoPrimeiraParcela - pss13 - funpresp13 - irpf13;
       return {
         id: c.id, ano: c.ano, titulo: c.titulo, padrao: c.padrao, primeiraDoAno: c.primeiraDoAno, vr,
         vb, gaj, funcao, substituicao, gaptic, gaacta,
@@ -731,8 +739,7 @@
         tetoRgps: TETO_INSS_PROPOSTO,
         remParticipacao,
         ferias: rendTributaveis / 3,
-        decimoTerceiro: rendTributaveis,
-        decimoPrimeiraParcela: rendTributaveis / 2,
+        decimoTerceiro, decimoPrimeiraParcela, decimoSegundaParcela,
         margemConsignavel: rendTributaveis * 0.35 - p.emprestimos
       };
     });
@@ -768,6 +775,7 @@
     { key: 'ferias', label: 'Férias – adicional de 1/3 (bruto)' },
     { key: 'decimoTerceiro', label: '13º salário bruto (Gratificação Natalina)', pdf: '13º salário bruto' },
     { key: 'decimoPrimeiraParcela', label: '13º salário – 1ª parcela' },
+    { key: 'decimoSegundaParcela', label: '13º salário – 2ª parcela (líquida)', pdf: '13º – 2ª parcela (líquida)', nota: '13º − 1ª parcela − PSS, Funpresp e IR sobre o 13º' },
     { key: 'margemConsignavel', label: 'Margem consignável (estimativa)', pdf: 'Margem consignável (est.)', nota: '35% dos rend. tributáveis − empréstimos atuais' }
   ];
 
