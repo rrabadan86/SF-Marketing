@@ -149,7 +149,8 @@
   .kpi-net { font-size: 28px; font-weight: 800; letter-spacing: -.02em; margin: 6px 0 2px; }
   .kpi-line { padding-top: 10px; }
   .kpi-line + .kpi-line { margin-top: 10px; border-top: 1px dashed var(--border); }
-  .kpi-line-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .kpi-line-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .badge { white-space: nowrap; }
   .kpi.multi .kpi-net { font-size: 22px; }
   .chip {
     display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700;
@@ -162,6 +163,7 @@
     display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700;
     padding: 3px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--pos);
   }
+  .badge small { font-weight: 500; font-size: 10.5px; opacity: .8; margin-left: 2px; }
   .badge.neutral { background: #eef1f6; color: var(--muted); }
   .badge.down { background: #fdeee6; color: var(--neg); }
 
@@ -356,6 +358,11 @@
           <div class="input-prefix"><span>R$</span><input type="number" id="outras-despesas" value="2004" step="0.01"></div>
         </div>
       </div>
+      <div class="field">
+        <label for="emprestimos">Empréstimos consignados atuais (parcelas)</label>
+        <div class="input-prefix"><span>R$</span><input type="number" id="emprestimos" value="0" min="0" step="0.01"></div>
+        <div class="hint">Usado só na estimativa da margem consignável.</div>
+      </div>
     </section>
 
     <section class="group">
@@ -410,7 +417,8 @@
   const VALOR_ALIMENTACAO = 1860.51;
   const VALOR_CRECHE = 1288.47;
   const DEDUCAO_DEPENDENTE = 189.59;
-  const TETO_INSS_PROPOSTO = 8475.55;
+  const TETO_INSS_PROPOSTO = 8475.55;      // Teto RGPS 2026
+  const TETO_CONSTITUCIONAL = 46366.19;    // Teto constitucional 2025
 
   // ===================== Elementos =====================
   const $ = id => document.getElementById(id);
@@ -423,7 +431,7 @@
     capacitacao: $('capacitacao'), capacitacaoHoras: $('capacitacao-horas'),
     auxilioCreche: $('auxilio-creche'), auxilioCrecheQtd: $('auxilio-creche-qtd'),
     dependentesIrpf: $('dependentes-irpf'),
-    outrasReceitas: $('outras-receitas'), outrasDespesas: $('outras-despesas'),
+    outrasReceitas: $('outras-receitas'), outrasDespesas: $('outras-despesas'), emprestimos: $('emprestimos'),
     results: $('results')
   };
   const radio = name => document.querySelector(`input[name="${name}"]:checked`).value;
@@ -462,7 +470,8 @@
       crecheQtd: int(el.auxilioCrecheQtd.value),
       dependentes: int(el.dependentesIrpf.value),
       outrasReceitas: num(el.outrasReceitas.value),
-      outrasDespesas: num(el.outrasDespesas.value)
+      outrasDespesas: num(el.outrasDespesas.value),
+      emprestimos: num(el.emprestimos.value)
     };
   }
 
@@ -570,7 +579,8 @@
       const pss = calculatePssProgressiva(TETO_INSS_PROPOSTO);
 
       // Funpresp: (VB + GAJ + GAPTIC + AQ títulos) acima do teto
-      const baseFunpresp = Math.max(vb + gaj + gaptic + aq.qualificacao - TETO_INSS_PROPOSTO, 0);
+      const remParticipacao = Math.max(vb + gaj + gaptic + aq.qualificacao - TETO_INSS_PROPOSTO, 0);
+      const baseFunpresp = remParticipacao;
       const funpresp = baseFunpresp * 0.085;
 
       // IRPF: verbas remuneratórias (sem GAACTA)
@@ -578,6 +588,9 @@
       const irpf = calculateIrpfProgressiva(baseIrpf);
 
       const totalDescontos = pss + funpresp + irpf + p.outrasDespesas;
+
+      // Outras informações
+      const rendTributaveis = vb + gaj + gaptic + funcao + aq.total;   // sem GAACTA e auxílios
       return {
         id: c.id, ano: c.ano, titulo: c.titulo, padrao: c.padrao, primeiraDoAno: c.primeiraDoAno, vr,
         vb, gaj, funcao, gaptic, gaacta,
@@ -585,7 +598,15 @@
         alimentacao: VALOR_ALIMENTACAO, creche: totalCreche, outrasReceitas: p.outrasReceitas,
         pss: -pss, funpresp: -funpresp, irpf: -irpf, outrasDespesas: -p.outrasDespesas,
         totalBruto, totalDescontos: -totalDescontos,
-        totalLiquido: totalBruto - totalDescontos
+        totalLiquido: totalBruto - totalDescontos,
+        tetoConstitucional: TETO_CONSTITUCIONAL,
+        rendTributaveis,
+        tetoRgps: TETO_INSS_PROPOSTO,
+        remParticipacao,
+        ferias: rendTributaveis / 3,
+        decimoTerceiro: rendTributaveis,
+        decimoPrimeiraParcela: rendTributaveis / 2,
+        margemConsignavel: rendTributaveis * 0.35 - p.emprestimos
       };
     });
   }
@@ -609,7 +630,16 @@
     { key: 'irpf', label: 'IRPF' },
     { key: 'outrasDespesas', label: 'Outras despesas' },
     { key: 'totalDescontos', label: 'Total de descontos', cls: 'strong' },
-    { key: 'totalLiquido', label: 'Total líquido', cls: 'total' }
+    { key: 'totalLiquido', label: 'Total líquido', cls: 'total' },
+    { grupo: 'Outras informações' },
+    { key: 'tetoConstitucional', label: 'Teto constitucional (2025)' },
+    { key: 'rendTributaveis', label: 'Rendimentos tributáveis', cls: 'strong' },
+    { key: 'tetoRgps', label: 'Teto RGPS (2026)' },
+    { key: 'remParticipacao', label: 'Remuneração de participação (Funpresp-Jud)', pdf: 'Rem. participação (Funpresp-Jud)' },
+    { key: 'ferias', label: 'Férias – adicional de 1/3 (bruto)' },
+    { key: 'decimoTerceiro', label: '13º salário bruto (Gratificação Natalina)', pdf: '13º salário bruto' },
+    { key: 'decimoPrimeiraParcela', label: '13º salário – 1ª parcela' },
+    { key: 'margemConsignavel', label: 'Margem consignável (estimativa)', pdf: 'Margem consignável (est.)', nota: '35% dos rend. tributáveis − empréstimos atuais' }
   ];
 
   let aqAberto = false;
@@ -629,22 +659,25 @@
     return grupos;
   }
 
-  function variacaoBadge(valor, base) {
+  function variacaoBadge(valor, base, ref) {
     const d = base !== 0 ? (valor - base) / base * 100 : 0;
-    return `<span class="badge${d < 0 ? ' down' : ''}" title="Variação do líquido em relação ao ATUAL">${d >= 0 ? '▲' : '▼'} ${pct(Math.abs(d))}</span>`;
+    return `<span class="badge${d < 0 ? ' down' : ''}" title="Variação do líquido em relação ao ano anterior">${d >= 0 ? '▲' : '▼'} ${pct(Math.abs(d))}<small>${ref}</small></span>`;
   }
 
   function renderKpis(res) {
     const cores = ['var(--navy-700)', 'var(--blue)', 'var(--accent)'];
     const base = res[0];
-    return `<div class="kpis">${agruparPorAno(res).map((g, i) => `
+    const grupos = agruparPorAno(res);
+    // Mesmo pareamento da tabela de evolução: coluna k do ano compara com a coluna k do ano anterior
+    const anterior = (g, k) => grupos[g - 1].cols[Math.min(k, grupos[g - 1].cols.length - 1)];
+    return `<div class="kpis">${grupos.map((g, i) => `
       <div class="card kpi${g.cols.length > 1 ? ' multi' : ''}" style="--c:${cores[i]}">
         <div class="kpi-head"><span class="kpi-title">${g.titulo}</span></div>
-        ${g.cols.map(c => `
+        ${g.cols.map((c, k) => `
           <div class="kpi-line">
             <div class="kpi-line-head">
               <span class="chip">${c.padrao}${c.padrao !== base.padrao ? ' <small>progressão</small>' : ''}</span>
-              ${i === 0 ? '<span class="badge neutral">Base</span>' : variacaoBadge(c.totalLiquido, base.totalLiquido)}
+              ${i === 0 ? '<span class="badge neutral">Base</span>' : variacaoBadge(c.totalLiquido, anterior(i, k).totalLiquido, `vs ${anterior(i, k).ano === 0 ? 'ATUAL' : '2027'} ${anterior(i, k).padrao}`)}
             </div>
             <div class="kpi-net num">${fmt(c.totalLiquido)}</div>
             <div class="kpi-sub">Líquido · Bruto <b class="num">${fmt(c.totalBruto)}</b></div>
@@ -677,7 +710,8 @@
         }
         return html;
       }
-      return `<tr class="${cls}"><td>${l.label}</td>${vals.map((v, j) => valorCell(v, res[j])).join('')}</tr>`;
+      const nota = l.nota ? `<div class="hint" style="margin-top:2px">${l.nota}</div>` : '';
+      return `<tr class="${cls}"><td>${l.label}${nota}</td>${vals.map((v, j) => valorCell(v, res[j])).join('')}</tr>`;
     }).join('');
 
     return `
@@ -848,22 +882,35 @@
     doc.setFontSize(11); doc.setFont('helvetica', 'bold'); doc.setTextColor(23, 32, 51);
     doc.text('Composição da remuneração (mensal)', M, y); y += 7;
     doc.setFontSize(8.5);
-    // Linha 1 do cabeçalho: ano centralizado sobre suas colunas
-    doc.setFillColor(243, 245, 249); doc.rect(M - 2, y - 4, W - 2 * M + 4, 5.8, 'F');
-    doc.setFont('helvetica', 'bold'); doc.setTextColor(27, 67, 128);
-    agruparPorAno(res).forEach(g => {
-      const ini = res.indexOf(g.cols[0]), fim = res.indexOf(g.cols[g.cols.length - 1]);
-      doc.text(g.titulo, (right[ini] - 20 + right[fim]) / 2, y, { align: 'center' });
-    });
-    y += 4;
-    tableRow(['Rubrica', ...res.map(r => r.padrao)], { bold: true, fill: [243, 245, 249], color: [100, 112, 138] });
+    // Cabeçalho das colunas: ano centralizado sobre suas colunas + classe/padrão
+    const cabecalho = () => {
+      doc.setFillColor(243, 245, 249); doc.rect(M - 2, y - 4, W - 2 * M + 4, 10.4, 'F');
+      doc.setFont('helvetica', 'bold'); doc.setTextColor(27, 67, 128);
+      agruparPorAno(res).forEach(g => {
+        const ini = res.indexOf(g.cols[0]), fim = res.indexOf(g.cols[g.cols.length - 1]);
+        doc.text(g.titulo, (right[ini] - 20 + right[fim]) / 2, y, { align: 'center' });
+      });
+      y += 4.6;
+      tableRow(['Rubrica', ...res.map(r => r.padrao)], { bold: true, color: [100, 112, 138] });
+    };
+    cabecalho();
 
     LINHAS.forEach(l => {
+      if (l.grupo === 'Outras informações') {
+        // Seção complementar em nova página, com o cabeçalho repetido
+        doc.addPage(); y = 20;
+        doc.setFontSize(11); doc.setFont('helvetica', 'bold'); doc.setTextColor(23, 32, 51);
+        doc.text('Outras informações (mensal)', M, y); y += 7;
+        doc.setFontSize(8.5);
+        cabecalho();
+        return;
+      }
       if (l.grupo) { y += 1; tableRow([l.grupo.toUpperCase()], { bold: true, color: [27, 67, 128] }); return; }
       const vals = res.map(r => money(r[l.key]));
-      if (l.cls === 'total') tableRow([l.label, ...vals], { bold: true, fill: [232, 239, 255] });
-      else if (l.cls) tableRow([l.label, ...vals], { bold: true });
-      else tableRow([l.label, ...vals]);
+      const rotulo = l.pdf || l.label;
+      if (l.cls === 'total') tableRow([rotulo, ...vals], { bold: true, fill: [232, 239, 255] });
+      else if (l.cls) tableRow([rotulo, ...vals], { bold: true });
+      else tableRow([rotulo, ...vals]);
       if (l.aq) {
         res[0].aqDetalhado.forEach((d, i) => {
           tableRow([d.label, ...res.map(r => money(r.aqDetalhado[i] ? r.aqDetalhado[i].valor : 0))], { indent: 5, color: [100, 112, 138] });
