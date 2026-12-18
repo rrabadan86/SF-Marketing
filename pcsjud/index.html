@@ -699,11 +699,20 @@
   }
 
   function comparativos(res) {
-    const base = res[0];
-    return res.slice(1).map(r => ({
-      from: base, to: r,
-      label: `ATUAL (${base.padrao}) → ${r.titulo.replace('Proposta ', '')} (${r.padrao})`
-    })).map(c => {
+    // Ano a ano: ATUAL → cada coluna de 2027; cada coluna de 2027 → coluna correspondente de 2028
+    // (A1: ATUAL A1→2027 A1 e A2; 2027 A1→2028 A2; 2027 A2→2028 A3)
+    const g = agruparPorAno(res);
+    const nome = r => `${r.ano === 0 ? 'ATUAL' : r.titulo.replace('Proposta ', '')} (${r.padrao})`;
+    const pares = [];
+    for (let ano = 1; ano < g.length; ano++) {
+      const ant = g[ano - 1].cols, atu = g[ano].cols;
+      const n = Math.max(ant.length, atu.length);
+      for (let k = 0; k < n; k++) {
+        const from = ant[Math.min(k, ant.length - 1)], to = atu[Math.min(k, atu.length - 1)];
+        if (!pares.some(p => p.from === from && p.to === to)) pares.push({ from, to });
+      }
+    }
+    return pares.map(c => ({ ...c, label: `${nome(c.from)} → ${nome(c.to)}` })).map(c => {
       const difBruto = c.to.totalBruto - c.from.totalBruto;
       const difLiquido = c.to.totalLiquido - c.from.totalLiquido;
       return {
@@ -726,7 +735,7 @@
       </tr>`).join('');
     return `
       <section class="card section">
-        <div class="section-head"><h3>Evolução entre cenários</h3><span>Diferença mensal em relação ao ATUAL</span></div>
+        <div class="section-head"><h3>Evolução entre cenários</h3><span>Diferença mensal em relação ao ano anterior</span></div>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Comparativo</th><th>Dif. bruto</th><th>Aumento bruto</th><th>Dif. líquido</th><th>Aumento líquido</th></tr></thead>
