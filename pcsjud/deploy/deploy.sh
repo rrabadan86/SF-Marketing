@@ -19,7 +19,7 @@ mkdir -p /etc/nginx/snippets
 install -m 644 "$SRC/deploy/pcsjud.nginx.conf" "$SNIPPET"
 
 # 3. Verifica se o server de paineis.tech já inclui o snippet
-if ! grep -Rqs "include $SNIPPET" /etc/nginx/; then
+if ! grep -Rqs --exclude=pcsjud.conf "^[[:space:]]*include $SNIPPET" /etc/nginx/; then
   echo ""
   echo ">> FALTA 1 PASSO (só na primeira vez):"
   echo "   Adicione a linha abaixo dentro do server de paineis.tech (o que tem 'listen 443'):"
