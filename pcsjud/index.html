@@ -174,11 +174,12 @@
   th, td { padding: 9px 10px; text-align: right; white-space: nowrap; }
   .comp td, .comp th { font-size: 13px; }
   .comp td:first-child { white-space: normal; min-width: 170px; }
+  .comp td:not(:first-child) { text-align: center; }
   th:first-child, td:first-child { padding-left: 20px; }
   th:last-child, td:last-child { padding-right: 20px; }
   .gs { border-left: 1px solid var(--border); }
   thead th.th-year { text-align: center; border-bottom: 0; padding-bottom: 2px; color: var(--navy-700); }
-  thead th.th-pad { text-align: right; padding-left: 10px; font-size: 12px; letter-spacing: 0; text-transform: none; color: var(--text); padding-top: 2px; }
+  thead th.th-pad { text-align: center; padding-left: 10px; font-size: 12px; letter-spacing: 0; text-transform: none; color: var(--text); padding-top: 2px; }
   thead tr:first-child th { border-bottom: 0; }
   th:first-child, td:first-child { text-align: left; }
   thead th {
