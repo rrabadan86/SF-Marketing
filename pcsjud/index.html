@@ -247,7 +247,6 @@
       padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); cursor: pointer;
       transition: transform .2s;
     }
-    .mbar.oculta { transform: translateY(110%); }
     .mbar-itens { display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; }
     .mbar-item { flex: 0 0 auto; }
     .mbar-item small { display: block; font-size: 10.5px; color: #9fc3ff; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
@@ -451,7 +450,7 @@
   <div id="results" aria-live="polite"></div>
 </main>
 
-<div class="mbar oculta" id="mbar" role="button" tabindex="0" aria-label="Ver resultados">
+<div class="mbar" id="mbar" role="button" tabindex="0" aria-label="Ver resultados">
   <div class="mbar-itens" id="mbar-itens"></div>
   <div class="mbar-cta">Líquido mensal · toque para ver o detalhamento ↓</div>
 </div>
@@ -927,17 +926,11 @@
     aplicarAba();
   });
 
-  // Barra de resumo no celular: aparece enquanto os resultados não estão na tela
+  // Barra de resumo no celular: sempre visível; um toque leva aos resultados
   const mbar = $('mbar');
   const irParaResultados = () => el.results.scrollIntoView({ behavior: 'smooth', block: 'start' });
   mbar.addEventListener('click', irParaResultados);
   mbar.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); irParaResultados(); } });
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(([e]) => mbar.classList.toggle('oculta', e.isIntersecting || e.boundingClientRect.top < 0))
-      .observe(el.results);
-  } else {
-    mbar.classList.remove('oculta');
-  }
 
   // Expandir/recolher detalhes do AQ
   el.results.addEventListener('click', e => {
