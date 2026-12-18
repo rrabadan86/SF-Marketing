@@ -240,6 +240,8 @@
       padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); cursor: pointer;
       transition: transform .2s;
     }
+    /* Alinha o conteúdo da barra com o texto dos cards (largura da página + padding do card) */
+    .mbar-in { max-width: 1320px; margin: 0 auto; padding: 0 33px; }
     .mbar-itens { display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; }
     .mbar-item { flex: 0 0 auto; }
     .mbar-item small { display: block; font-size: 10.5px; color: #9fc3ff; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
@@ -272,6 +274,7 @@
     .topbar-inner { padding: 18px 16px 64px; }
     .topbar h1 { font-size: 21px; }
     .layout { padding: 0 12px; gap: 16px; }
+    .mbar-in { padding: 0; }
     th, td { padding: 8px 10px; font-size: 12.5px; }
     tr.sub td:first-child { padding-left: 22px; }
     td:first-child { white-space: normal; min-width: 130px; }
@@ -456,8 +459,10 @@
 </main>
 
 <div class="mbar" id="mbar" role="button" tabindex="0" aria-label="Ver resultados">
-  <div class="mbar-itens" id="mbar-itens"></div>
-  <div class="mbar-cta">Líquido · variação vs ano anterior · toque p/ detalhar ↓</div>
+  <div class="mbar-in">
+    <div class="mbar-itens" id="mbar-itens"></div>
+    <div class="mbar-cta">Líquido · variação vs ano anterior · toque p/ detalhar ↓</div>
+  </div>
 </div>
 
 <footer class="footer">
