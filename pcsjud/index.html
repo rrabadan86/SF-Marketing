@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador da Remuneração de TIC - PJU | paineis.tech</title>
+<meta name="description" content="Simulador da remuneração de servidores de TIC do Poder Judiciário da União: compare a remuneração atual com as propostas de reajuste de 2027 e 2028.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="assets/jspdf.umd.min.js" defer></script>
+<style>
+  :root {
+    --navy-900: #0b1f3a;
+    --navy-800: #12305a;
+    --navy-700: #1b4380;
+    --accent: #0f9d8a;
+    --accent-soft: #e3f5f2;
+    --blue: #2563eb;
+    --blue-soft: #e8efff;
+    --bg: #f3f5f9;
+    --surface: #ffffff;
+    --border: #e2e7ef;
+    --text: #172033;
+    --muted: #64708a;
+    --faint: #9aa4b8;
+    --neg: #c2410c;
+    --pos: #047857;
+    --radius: 14px;
+    --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 4px 16px rgba(16, 24, 40, .06);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* ---------- Topo ---------- */
+  .topbar {
+    background: linear-gradient(120deg, var(--navy-900) 0%, var(--navy-800) 55%, var(--navy-700) 100%);
+    color: #fff;
+  }
+  .topbar-inner {
+    max-width: 1320px; margin: 0 auto; padding: 22px 24px 70px;
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .brand { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #9fc3ff; font-weight: 600; }
+  .topbar h1 { margin: 6px 0 4px; font-size: 26px; font-weight: 800; letter-spacing: -.01em; }
+  .topbar p { margin: 0; color: #c9d6ee; font-size: 14px; }
+  .btn {
+    appearance: none; border: 0; cursor: pointer; font: inherit; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 16px; border-radius: 10px; transition: background .15s, transform .05s;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn-light { background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.25); }
+  .btn-light:hover { background: rgba(255,255,255,.2); }
+  .btn-primary { background: var(--navy-800); color: #fff; width: 100%; justify-content: center; }
+  .btn-primary:hover { background: var(--navy-700); }
+  .btn svg { width: 16px; height: 16px; }
+
+  /* ---------- Layout ---------- */
+  .layout {
+    max-width: 1320px; margin: -48px auto 40px; padding: 0 24px;
+    display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 24px; align-items: start;
+  }
+  @media (max-width: 1024px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .sidebar { position: static !important; max-height: none !important; }
+  }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+  }
+
+  /* ---------- Painel de parâmetros ---------- */
+  .sidebar { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
+  .sidebar-head { padding: 18px 20px 6px; }
+  .sidebar-head h2 { margin: 0; font-size: 15px; font-weight: 700; }
+  .sidebar-head span { color: var(--muted); font-size: 12.5px; }
+  .group { padding: 14px 20px; border-top: 1px solid var(--border); }
+  .group:first-of-type { border-top: 0; }
+  .group-title {
+    font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--muted); margin: 0 0 10px;
+  }
+  .field { margin-bottom: 10px; }
+  .field:last-child { margin-bottom: 0; }
+  .field label { display: block; font-size: 12.5px; font-weight: 500; color: #3a4660; margin-bottom: 4px; }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  select, input[type=number] {
+    width: 100%; font: inherit; color: var(--text); background: #fff;
+    border: 1px solid #cfd6e3; border-radius: 9px; padding: 8px 10px; outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  select:focus, input[type=number]:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37,99,235,.15); }
+  input[type=number] { font-variant-numeric: tabular-nums; }
+  .input-prefix { position: relative; }
+  .input-prefix span { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--faint); font-size: 13px; }
+  .input-prefix input { padding-left: 32px; }
+
+  /* Segmented control (Sim/Não) */
+  .seg { display: grid; grid-template-columns: 1fr 1fr; background: #eef1f6; border-radius: 9px; padding: 3px; }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg label {
+    margin: 0; text-align: center; padding: 6px 0; border-radius: 7px; cursor: pointer;
+    font-size: 13px; font-weight: 600; color: var(--muted);
+  }
+  .seg input:checked + label { background: #fff; color: var(--navy-800); box-shadow: 0 1px 3px rgba(16,24,40,.12); }
+  .seg input:focus-visible + label { outline: 2px solid var(--blue); }
+
+  /* Linhas de qualificação com switch */
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 7px 0; border-bottom: 1px dashed #edf0f5;
+  }
+  .toggle-row:last-child { border-bottom: 0; }
+  .toggle-row .lbl { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 13.5px; }
+  .toggle-row .extra { width: 84px; flex-shrink: 0; }
+  .toggle-row .extra input, .toggle-row .extra select { padding: 5px 8px; font-size: 13px; }
+  .toggle-row.off .extra { opacity: .4; }
+  .switch { position: relative; width: 34px; height: 20px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .switch .knob {
+    position: absolute; inset: 0; background: #cdd4e0; border-radius: 20px; transition: background .15s;
+  }
+  .switch .knob::after {
+    content: ""; position: absolute; width: 16px; height: 16px; left: 2px; top: 2px;
+    background: #fff; border-radius: 50%; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .15s;
+  }
+  .switch input:checked + .knob { background: var(--accent); }
+  .switch input:checked + .knob::after { transform: translateX(14px); }
+  .switch input:focus-visible + .knob { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .hint { color: var(--faint); font-size: 11.5px; margin-top: 6px; }
+
+  /* ---------- Resultados ---------- */
+  .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 720px) { .kpis { grid-template-columns: 1fr; } }
+  .kpi { padding: 18px 20px; position: relative; overflow: hidden; }
+  .kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--c, var(--navy-700)); }
+  .kpi-head { display: flex; justify-content: space-between; align-items: center; }
+  .kpi-title { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .kpi-net { font-size: 28px; font-weight: 800; letter-spacing: -.02em; margin: 8px 0 2px; }
+  .kpi-sub { color: var(--muted); font-size: 12.5px; }
+  .kpi-sub b { color: var(--text); font-weight: 600; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700;
+    padding: 3px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--pos);
+  }
+  .badge.neutral { background: #eef1f6; color: var(--muted); }
+  .badge.down { background: #fdeee6; color: var(--neg); }
+
+  .section { margin-top: 20px; }
+  .section-head { padding: 16px 20px 12px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .section-head h3 { margin: 0; font-size: 16px; font-weight: 700; }
+  .section-head span { color: var(--muted); font-size: 12.5px; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 9px 20px; text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  thead th {
+    font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted);
+    background: #f7f9fc; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+  }
+  tbody td { border-bottom: 1px solid #f0f2f6; }
+  tr.grp td {
+    background: #fbfcfe; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--navy-700); padding-top: 12px; padding-bottom: 6px;
+  }
+  tr.sub td { color: var(--muted); font-size: 12.5px; padding-top: 5px; padding-bottom: 5px; }
+  tr.sub td:first-child { padding-left: 40px; }
+  tr.zero td:not(:first-child) { color: var(--faint); }
+  td.neg { color: var(--neg); }
+  tr.strong td { font-weight: 700; }
+  tr.total td { font-weight: 800; font-size: 15px; background: var(--blue-soft); color: var(--navy-900); border-bottom: 0; }
+  tr.total-bruto td { font-weight: 700; background: #f7f9fc; }
+  .aq-toggle {
+    appearance: none; border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--text);
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .aq-toggle svg { width: 14px; height: 14px; color: var(--muted); transition: transform .15s; }
+  .aq-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+  .delta-pos { color: var(--pos); font-weight: 600; }
+  .delta-neg { color: var(--neg); font-weight: 600; }
+
+  @media (max-width: 640px) {
+    .topbar-inner { padding: 18px 16px 64px; }
+    .topbar h1 { font-size: 21px; }
+    .layout { padding: 0 12px; gap: 16px; }
+    th, td { padding: 8px 10px; font-size: 12.5px; }
+    tr.sub td:first-child { padding-left: 22px; }
+    td:first-child { white-space: normal; min-width: 130px; }
+    .kpi-net { font-size: 24px; }
+  }
+  .footnote { color: var(--muted); font-size: 12px; padding: 14px 20px 18px; border-top: 1px solid var(--border); }
+  .footer { text-align: center; color: var(--faint); font-size: 12px; padding: 0 24px 32px; }
+  .error { padding: 18px 20px; color: var(--neg); font-weight: 600; }
+
+  @media print {
+    .topbar .btn, .sidebar { display: none !important; }
+    .layout { display: block; margin-top: 0; }
+    .card { box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div>
+      <div class="brand">paineis.tech · PCS Judiciário</div>
+      <h1>Simulador da Remuneração de TIC – PJU</h1>
+      <p>Compare a remuneração atual com as propostas de reajuste para 2027 e 2028.</p>
+    </div>
+    <button id="gerar-pdf-top" class="btn btn-light" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Baixar relatório PDF
+    </button>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- ================= Parâmetros ================= -->
+  <aside class="card sidebar" aria-label="Parâmetros da simulação">
+    <div class="sidebar-head">
+      <h2>Parâmetros</h2>
+      <span>Os resultados são atualizados automaticamente.</span>
+    </div>
+
+    <section class="group">
+      <h4 class="group-title">Cargo e função</h4>
+      <div class="field">
+        <label for="cargo">Cargo</label>
+        <select id="cargo">
+          <option value="analista">Analista Judiciário</option>
+          <option value="tecnico">Técnico Judiciário</option>
+        </select>
+      </div>
+      <div class="row-2">
+        <div class="field">
+          <label for="classe-padrao">Classe/Padrão</label>
+          <select id="classe-padrao"></select>
+        </div>
+        <div class="field">
+          <label for="cj-fc">CJ/FC</label>
+          <select id="cj-fc">
+            <option value="nenhum">Nenhum</option>
+            <option value="FC-1">FC-1</option>
+            <option value="FC-2">FC-2</option>
+            <option value="FC-3">FC-3</option>
+            <option value="FC-4">FC-4</option>
+            <option value="FC-5">FC-5</option>
+            <option value="FC-6">FC-6</option>
+            <option value="CJ-1">CJ-1</option>
+            <option value="CJ-2">CJ-2</option>
+            <option value="CJ-3">CJ-3</option>
+            <option value="CJ-4">CJ-4</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <section class="group">
+      <h4 class="group-title">Gratificações</h4>
+      <div class="field">
+        <label id="lbl-gaptic">GAS/GAE/GAPTIC</label>
+        <div class="seg" role="radiogroup" aria-labelledby="lbl-gaptic">
+          <input type="radio" name="gaptic" id="gaptic-nao" value="nao" checked><label for="gaptic-nao">Não</label>
+          <input type="radio" name="gaptic" id="gaptic-sim" value="sim"><label for="gaptic-sim">Sim</label>
+        </div>
+      </div>
+      <div class="field">
+        <label id="lbl-gaacta">GAACTA (35% líquido)</label>
+        <div class="seg" role="radiogroup" aria-labelledby="lbl-gaacta">
+          <input type="radio" name="gaacta" id="gaacta-nao" value="nao" checked><label for="gaacta-nao">Não</label>
+          <input type="radio" name="gaacta" id="gaacta-sim" value="sim"><label for="gaacta-sim">Sim</label>
+        </div>
+      </div>
+    </section>
+
+    <section class="group">
+      <h4 class="group-title">Qualificações</h4>
+      <div class="toggle-row">
+        <label class="lbl"><span class="switch"><input type="checkbox" id="doutorado"><span class="knob"></span></span>Doutorado</label>
+      </div>
+      <div class="toggle-row">
+        <label class="lbl"><span class="switch"><input type="checkbox" id="mestrado"><span class="knob"></span></span>Mestrado</label>
+      </div>
+      <div class="toggle-row" data-extra="especializacao">
+        <label class="lbl"><span class="switch"><input type="checkbox" id="especializacao" checked><span class="knob"></span></span>Especialização</label>
+        <div class="extra"><input type="number" id="especializacao-qtd" value="2" min="1" aria-label="Quantidade de especializações"></div>
+      </div>
+      <div class="toggle-row">
+        <label class="lbl"><span class="switch"><input type="checkbox" id="graduacao"><span class="knob"></span></span>2ª Graduação</label>
+      </div>
+      <div class="toggle-row" data-extra="certificacao">
+        <label class="lbl"><span class="switch"><input type="checkbox" id="certificacao"><span class="knob"></span></span>Certificação profissional</label>
+        <div class="extra"><input type="number" id="certificacao-qtd" value="1" min="1" aria-label="Quantidade de certificações"></div>
+      </div>
+      <div class="toggle-row" data-extra="capacitacao">
+        <label class="lbl"><span class="switch"><input type="checkbox" id="capacitacao" checked><span class="knob"></span></span>Ações de capacitação</label>
+        <div class="extra">
+          <select id="capacitacao-horas" aria-label="Horas de capacitação">
+            <option value="0">0h</option>
+            <option value="120">120h</option>
+            <option value="180">180h</option>
+            <option value="240">240h</option>
+            <option value="360" selected>360h</option>
+          </select>
+        </div>
+      </div>
+      <div class="hint">Doutorado e Mestrado prevalecem sobre as demais titulações.</div>
+    </section>
+
+    <section class="group">
+      <h4 class="group-title">Benefícios e ajustes</h4>
+      <div class="toggle-row" data-extra="auxilio-creche">
+        <label class="lbl"><span class="switch"><input type="checkbox" id="auxilio-creche" checked><span class="knob"></span></span>Auxílio pré-escolar</label>
+        <div class="extra"><input type="number" id="auxilio-creche-qtd" value="2" min="0" aria-label="Quantidade de dependentes no auxílio pré-escolar"></div>
+      </div>
+      <div class="field" style="margin-top:10px">
+        <label for="dependentes-irpf">Dependentes (IRPF)</label>
+        <input type="number" id="dependentes-irpf" value="2" min="0">
+      </div>
+      <div class="row-2">
+        <div class="field">
+          <label for="outras-receitas">Outras receitas</label>
+          <div class="input-prefix"><span>R$</span><input type="number" id="outras-receitas" value="1129" step="0.01"></div>
+        </div>
+        <div class="field">
+          <label for="outras-despesas">Outras despesas</label>
+          <div class="input-prefix"><span>R$</span><input type="number" id="outras-despesas" value="2004" step="0.01"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="group">
+      <button id="gerar-pdf" class="btn btn-primary" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        Gerar relatório PDF
+      </button>
+    </section>
+  </aside>
+
+  <!-- ================= Resultados ================= -->
+  <div id="results" aria-live="polite"></div>
+</main>
+
+<footer class="footer">
+  Simulação de caráter informativo, sem valor oficial. Consulte a legislação e a unidade de gestão de pessoas do seu órgão.
+</footer>
+
+<script>
+(() => {
+  'use strict';
+
+  // ===================== Tabelas de referência =====================
+  const vencimentos = {
+    analista: { 'A1': 6188.61, 'A2': 6374.26, 'A3': 6565.49, 'A4': 6939.74, 'A5': 7147.92, 'B6': 7362.36, 'B7': 7583.23, 'B8': 7810.73, 'B9': 8255.95, 'C10': 8503.62, 'C11': 8758.73, 'C12': 9021.49, 'C13': 9292.14 },
+    tecnico:  { 'A1': 3771.89, 'A2': 3885.05, 'A3': 4001.6,  'A4': 4121.65, 'A5': 4245.29, 'B6': 4499.01, 'B7': 4633.98, 'B8': 4772.99, 'B9': 4916.18, 'C10': 5198.37, 'C11': 5354.32, 'C12': 5514.95, 'C13': 5679.4 }
+  };
+  const funcoes = { 'FC-1': 1397.69, 'FC-2': 1610.15, 'FC-3': 2232.38, 'FC-4': 2561.74, 'FC-5': 3236.46, 'FC-6': 3911.23, 'CJ-1': 6729.17, 'CJ-2': 8152.09, 'CJ-3': 10191.75, 'CJ-4': 11841.44 };
+
+  const CENARIOS = [
+    { id: '2026_jul', nome: 'ATUAL',         curto: 'Atual', reajuste: 1.08 },
+    { id: '2027',     nome: 'Proposta 2027', curto: '2027',  reajuste: 1.08 * 1.08 },
+    { id: '2028',     nome: 'Proposta 2028', curto: '2028',  reajuste: 1.08 * 1.08 * 1.08 }
+  ];
+  const CJ1_BASE = 10990.74;
+  const VALOR_ALIMENTACAO = 1860.51;
+  const VALOR_CRECHE = 1288.47;
+  const DEDUCAO_DEPENDENTE = 189.59;
+  const TETO_INSS_PROPOSTO = 8475.55;
+
+  // ===================== Elementos =====================
+  const $ = id => document.getElementById(id);
+  const el = {
+    cargo: $('cargo'), classePadrao: $('classe-padrao'), cjFc: $('cj-fc'),
+    doutorado: $('doutorado'), mestrado: $('mestrado'),
+    especializacao: $('especializacao'), especializacaoQtd: $('especializacao-qtd'),
+    graduacao: $('graduacao'),
+    certificacao: $('certificacao'), certificacaoQtd: $('certificacao-qtd'),
+    capacitacao: $('capacitacao'), capacitacaoHoras: $('capacitacao-horas'),
+    auxilioCreche: $('auxilio-creche'), auxilioCrecheQtd: $('auxilio-creche-qtd'),
+    dependentesIrpf: $('dependentes-irpf'),
+    outrasReceitas: $('outras-receitas'), outrasDespesas: $('outras-despesas'),
+    results: $('results')
+  };
+  const radio = name => document.querySelector(`input[name="${name}"]:checked`).value;
+
+  // ===================== Utilidades =====================
+  const fmt = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const pct = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
+  const int = (v, d = 0) => { const n = parseInt(v, 10); return Number.isFinite(n) ? n : d; };
+  const num = (v, d = 0) => { const n = parseFloat(v); return Number.isFinite(n) ? n : d; };
+
+  function populateClassePadrao() {
+    const atual = el.classePadrao.value;
+    const padroes = Object.keys(vencimentos[el.cargo.value]);
+    el.classePadrao.innerHTML = padroes.map(p => `<option value="${p}">${p}</option>`).join('');
+    el.classePadrao.value = padroes.includes(atual) ? atual : padroes[padroes.length - 1];
+  }
+
+  function readInputs() {
+    return {
+      cargo: el.cargo.value,
+      cargoNome: el.cargo.options[el.cargo.selectedIndex].text,
+      padrao: el.classePadrao.value,
+      funcao: el.cjFc.value,
+      gaptic: radio('gaptic') === 'sim',
+      gaacta: radio('gaacta') === 'sim',
+      doutorado: el.doutorado.checked,
+      mestrado: el.mestrado.checked,
+      especializacao: el.especializacao.checked,
+      especQtd: el.especializacao.checked ? int(el.especializacaoQtd.value) : 0,
+      graduacao: el.graduacao.checked,
+      certificacao: el.certificacao.checked,
+      certQtd: el.certificacao.checked ? int(el.certificacaoQtd.value) : 0,
+      capacitacao: el.capacitacao.checked,
+      horas: int(el.capacitacaoHoras.value),
+      creche: el.auxilioCreche.checked,
+      crecheQtd: int(el.auxilioCrecheQtd.value),
+      dependentes: int(el.dependentesIrpf.value),
+      outrasReceitas: num(el.outrasReceitas.value),
+      outrasDespesas: num(el.outrasDespesas.value)
+    };
+  }
+
+  // ===================== Regras de cálculo =====================
+  // AQ no modelo proposto (baseado em VR)
+  function getAqProposto(vr, p) {
+    const detalhes = [];
+    let qualificacao = 0;
+    const espValor = vr * 1.0;
+    const certValor = vr * 0.5;
+
+    if (p.doutorado) {
+      const valor = vr * 5.0;
+      qualificacao += valor;
+      detalhes.push({ label: 'AQ Doutorado (5,0x VR)', valor });
+    } else if (p.mestrado) {
+      const valor = vr * 3.5;
+      qualificacao += valor;
+      detalhes.push({ label: 'AQ Mestrado (3,5x VR)', valor });
+    } else {
+      let acumulado = 0;
+      const outros = [];
+      if (p.especializacao) {
+        for (let i = 1; i <= (p.especQtd || 0); i++) {
+          acumulado += espValor;
+          outros.push({ label: `AQ Especialização ${i} (1,0x VR)`, valor: espValor });
+        }
+      }
+      if (p.graduacao) {
+        const valor = vr * 1.0;
+        acumulado += valor;
+        outros.push({ label: 'AQ 2ª Graduação (1,0x VR)', valor });
+      }
+      if (p.certificacao) {
+        for (let i = 1; i <= (p.certQtd || 0); i++) {
+          acumulado += certValor;
+          outros.push({ label: `AQ Certificação ${i} (0,5x VR)`, valor: certValor });
+        }
+      }
+      // Teto de 2,0x VR
+      const teto = vr * 2.0;
+      detalhes.push(...outros);
+      if (acumulado > teto) {
+        detalhes.push({ label: 'Teto AQ (máx. 2,0x VR)', valor: teto - acumulado });
+        qualificacao += teto;
+      } else {
+        qualificacao += acumulado;
+      }
+    }
+
+    let capacitacao = 0;
+    if (p.capacitacao && p.horas >= 120) {
+      const fator = vr * 0.2;
+      const parcelas = Math.min(Math.floor(p.horas / 120), 3);
+      for (let i = 1; i <= parcelas; i++) {
+        capacitacao += fator;
+        detalhes.push({ label: `AQT Parcela ${i} (0,2x VR)`, valor: fator });
+      }
+    }
+    return { total: qualificacao + capacitacao, qualificacao, detalhes };
+  }
+
+  // PSS progressiva (tabela 2026)
+  function calculatePssProgressiva(base) {
+    const faixas = [[1621.00, 0.075], [2902.84, 0.09], [4354.27, 0.12], [8475.55, 0.14]];
+    let contrib = 0, anterior = 0;
+    for (const [limite, aliq] of faixas) {
+      if (base > anterior) contrib += (Math.min(base, limite) - anterior) * aliq;
+      anterior = limite;
+    }
+    return contrib;
+  }
+
+  // IRPF progressivo (tabela 2026)
+  function calculateIrpfProgressiva(base) {
+    let imposto;
+    if (base <= 2428.80) imposto = 0;
+    else if (base <= 2826.65) imposto = base * 0.075 - 182.16;
+    else if (base <= 3751.05) imposto = base * 0.15 - 394.16;
+    else if (base <= 4664.68) imposto = base * 0.225 - 675.49;
+    else imposto = base * 0.275 - 908.73;
+    return Math.max(imposto, 0);
+  }
+
+  function simular(p) {
+    const vencimento = vencimentos[p.cargo][p.padrao];
+    const totalCreche = p.creche ? p.crecheQtd * VALOR_CRECHE : 0;
+    const deducaoDependente = p.dependentes * DEDUCAO_DEPENDENTE;
+    const funcaoBase = funcoes[p.funcao] || 0;
+
+    return CENARIOS.map(c => {
+      const vb = vencimento * c.reajuste;
+      const gaj = vb * 1.40;
+      const gaptic = p.gaptic ? vb * 0.35 : 0;
+      const funcao = funcaoBase * c.reajuste;
+      const vr = (CJ1_BASE * c.reajuste) * 0.065;
+      const aq = getAqProposto(vr, p);
+
+      // GAACTA: 35% sobre verbas remuneratórias (exceto auxílios e outras receitas); isenta de IRPF/Funpresp
+      const baseGaacta = vb + gaj + gaptic + funcao + aq.total;
+      const gaacta = p.gaacta ? baseGaacta * 0.35 : 0;
+
+      const totalBruto = baseGaacta + gaacta + VALOR_ALIMENTACAO + totalCreche + p.outrasReceitas;
+
+      // PSS sobre o teto do INSS (tabela progressiva 2026)
+      const pss = calculatePssProgressiva(TETO_INSS_PROPOSTO);
+
+      // Funpresp: (VB + GAJ + GAPTIC + AQ títulos) acima do teto
+      const baseFunpresp = Math.max(vb + gaj + gaptic + aq.qualificacao - TETO_INSS_PROPOSTO, 0);
+      const funpresp = baseFunpresp * 0.085;
+
+      // IRPF: verbas remuneratórias (sem GAACTA)
+      const baseIrpf = vb + gaj + gaptic + funcao + aq.total - pss - funpresp - deducaoDependente;
+      const irpf = calculateIrpfProgressiva(baseIrpf);
+
+      const totalDescontos = pss + funpresp + irpf + p.outrasDespesas;
+      return {
+        id: c.id, titulo: c.nome, curto: c.curto, vr,
+        vb, gaj, funcao, gaptic, gaacta,
+        aq: aq.total, aqDetalhado: aq.detalhes,
+        alimentacao: VALOR_ALIMENTACAO, creche: totalCreche, outrasReceitas: p.outrasReceitas,
+        pss: -pss, funpresp: -funpresp, irpf: -irpf, outrasDespesas: -p.outrasDespesas,
+        totalBruto, totalDescontos: -totalDescontos,
+        totalLiquido: totalBruto - totalDescontos
+      };
+    });
+  }
+
+  // ===================== Linhas da tabela (UI e PDF) =====================
+  const LINHAS = [
+    { grupo: 'Proventos' },
+    { key: 'vb', label: 'Vencimento básico (VB)' },
+    { key: 'gaj', label: 'GAJ (140%)' },
+    { key: 'funcao', label: 'CJ/FC' },
+    { key: 'gaptic', label: 'GAS/GAE/GAPTIC (35%)' },
+    { key: 'gaacta', label: 'GAACTA (35% líquido)' },
+    { key: 'aq', label: 'Adicional de Qualificação (AQ)', aq: true },
+    { key: 'alimentacao', label: 'Auxílio-alimentação' },
+    { key: 'creche', label: 'Auxílio pré-escolar' },
+    { key: 'outrasReceitas', label: 'Outras receitas' },
+    { key: 'totalBruto', label: 'Total bruto', cls: 'total-bruto' },
+    { grupo: 'Descontos' },
+    { key: 'pss', label: 'PSS' },
+    { key: 'funpresp', label: 'Funpresp (8,5%)' },
+    { key: 'irpf', label: 'IRPF' },
+    { key: 'outrasDespesas', label: 'Outras despesas' },
+    { key: 'totalDescontos', label: 'Total de descontos', cls: 'strong' },
+    { key: 'totalLiquido', label: 'Total líquido', cls: 'total' }
+  ];
+
+  let aqAberto = false;
+  let ultimo = null;
+
+  function valorCell(v) {
+    return `<td class="num${v < 0 ? ' neg' : ''}">${fmt(v)}</td>`;
+  }
+
+  function renderKpis(res) {
+    const cores = ['var(--navy-700)', 'var(--blue)', 'var(--accent)'];
+    return `<div class="kpis">${res.map((r, i) => {
+      let badge = '<span class="badge neutral">Base</span>';
+      if (i > 0) {
+        const prev = res[i - 1].totalLiquido;
+        const d = prev !== 0 ? (r.totalLiquido - prev) / prev * 100 : 0;
+        badge = `<span class="badge${d < 0 ? ' down' : ''}">${d >= 0 ? '▲' : '▼'} ${pct(Math.abs(d))}</span>`;
+      }
+      return `
+        <div class="card kpi" style="--c:${cores[i]}">
+          <div class="kpi-head"><span class="kpi-title">${r.titulo}</span>${badge}</div>
+          <div class="kpi-net num">${fmt(r.totalLiquido)}</div>
+          <div class="kpi-sub">Líquido · Bruto <b class="num">${fmt(r.totalBruto)}</b></div>
+        </div>`;
+    }).join('')}</div>`;
+  }
+
+  function renderComposicao(res) {
+    const rows = LINHAS.map(l => {
+      if (l.grupo) return `<tr class="grp"><td colspan="${res.length + 1}">${l.grupo}</td></tr>`;
+      const vals = res.map(r => r[l.key]);
+      const zero = vals.every(v => Math.abs(v) < 0.005);
+      const cls = [l.cls, zero && !l.cls ? 'zero' : ''].filter(Boolean).join(' ');
+
+      if (l.aq) {
+        const temDetalhe = res[0].aqDetalhado.length > 0;
+        const label = temDetalhe
+          ? `<button type="button" class="aq-toggle" aria-expanded="${aqAberto}" aria-controls="aq-detalhes">
+               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>${l.label}
+             </button>`
+          : l.label;
+        let html = `<tr class="${cls} strong"><td>${label}</td>${vals.map(valorCell).join('')}</tr>`;
+        if (temDetalhe) {
+          html += res[0].aqDetalhado.map((d, i) => `
+            <tr class="sub aq-det" ${aqAberto ? '' : 'hidden'}>
+              <td>${d.label}</td>
+              ${res.map(r => valorCell(r.aqDetalhado[i] ? r.aqDetalhado[i].valor : 0)).join('')}
+            </tr>`).join('');
+          html += `<tr class="sub aq-det" ${aqAberto ? '' : 'hidden'}><td>Valor de Referência (VR = 6,5% do CJ-1)</td>${res.map(r => `<td class="num">${fmt(r.vr)}</td>`).join('')}</tr>`;
+        }
+        return html;
+      }
+      return `<tr class="${cls}"><td>${l.label}</td>${vals.map(valorCell).join('')}</tr>`;
+    }).join('');
+
+    return `
+      <section class="card section">
+        <div class="section-head">
+          <h3>Composição da remuneração</h3>
+          <span>Valores mensais por cenário</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Rubrica</th>${res.map(r => `<th>${r.titulo}</th>`).join('')}</tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      </section>`;
+  }
+
+  function comparativos(res) {
+    return [
+      { from: res[0], to: res[1], label: 'ATUAL × 2027' },
+      { from: res[1], to: res[2], label: '2027 × 2028' },
+      { from: res[0], to: res[2], label: 'ATUAL × 2028 (acumulado)' }
+    ].map(c => {
+      const difBruto = c.to.totalBruto - c.from.totalBruto;
+      const difLiquido = c.to.totalLiquido - c.from.totalLiquido;
+      return {
+        label: c.label, difBruto, difLiquido,
+        percBruto: c.from.totalBruto ? difBruto / c.from.totalBruto * 100 : 0,
+        percLiquido: c.from.totalLiquido ? difLiquido / c.from.totalLiquido * 100 : 0
+      };
+    });
+  }
+
+  function renderEvolucao(res) {
+    const cls = v => v >= 0 ? 'delta-pos' : 'delta-neg';
+    const rows = comparativos(res).map(c => `
+      <tr>
+        <td>${c.label}</td>
+        <td class="num ${cls(c.difBruto)}">${fmt(c.difBruto)}</td>
+        <td class="num ${cls(c.percBruto)}">${pct(c.percBruto)}</td>
+        <td class="num ${cls(c.difLiquido)}">${fmt(c.difLiquido)}</td>
+        <td class="num ${cls(c.percLiquido)}">${pct(c.percLiquido)}</td>
+      </tr>`).join('');
+    return `
+      <section class="card section">
+        <div class="section-head"><h3>Evolução entre cenários</h3><span>Diferença mensal</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Comparativo</th><th>Dif. bruto</th><th>Aumento bruto</th><th>Dif. líquido</th><th>Aumento líquido</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+        <div class="footnote">
+          Premissas: reajuste de 8% ao ano sobre VB, CJ/FC e VR (ATUAL = jul/2026); PSS e IRPF pelas tabelas progressivas de 2026;
+          Funpresp de 8,5% sobre a parcela acima de ${fmt(TETO_INSS_PROPOSTO)}; GAACTA isenta de IRPF/Funpresp.
+        </div>
+      </section>`;
+  }
+
+  function calcular() {
+    try {
+      const p = readInputs();
+      const res = simular(p);
+      ultimo = { p, res };
+      el.results.innerHTML = renderKpis(res) + renderComposicao(res) + renderEvolucao(res);
+    } catch (err) {
+      console.error('Erro no cálculo:', err);
+      el.results.innerHTML = '<div class="card error">Ocorreu um erro. Verifique os valores de entrada.</div>';
+    }
+  }
+
+  // Expandir/recolher detalhes do AQ
+  el.results.addEventListener('click', e => {
+    const btn = e.target.closest('.aq-toggle');
+    if (!btn) return;
+    aqAberto = !aqAberto;
+    btn.setAttribute('aria-expanded', aqAberto);
+    el.results.querySelectorAll('.aq-det').forEach(tr => { tr.hidden = !aqAberto; });
+  });
+
+  // Habilita/desabilita campos extras conforme o switch
+  function syncExtras() {
+    document.querySelectorAll('.toggle-row[data-extra]').forEach(row => {
+      const on = $(row.dataset.extra).checked;
+      row.classList.toggle('off', !on);
+      row.querySelectorAll('.extra input, .extra select').forEach(i => { i.disabled = !on; });
+    });
+  }
+
+  // ===================== PDF =====================
+  function gerarPdf() {
+    if (!ultimo || !window.jspdf) { alert('Gerador de PDF ainda carregando. Tente novamente.'); return; }
+    const { p, res } = ultimo;
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+    const W = 210, M = 14;
+    const money = v => fmt(v).replace(/\u00a0/g, ' ');
+    let y = 0;
+
+    // Cabeçalho
+    doc.setFillColor(18, 48, 90);
+    doc.rect(0, 0, W, 30, 'F');
+    doc.setTextColor(255);
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(16);
+    doc.text('Simulador da Remuneração de TIC - PJU', M, 14);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5);
+    doc.text(`Relatório gerado em ${new Date().toLocaleString('pt-BR')} · paineis.tech/pcsjud`, M, 22);
+    y = 40;
+
+    // Parâmetros
+    doc.setTextColor(23, 32, 51);
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(11);
+    doc.text('Parâmetros da simulação', M, y); y += 6;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+    const quals = [];
+    if (p.doutorado) quals.push('Doutorado');
+    if (p.mestrado) quals.push('Mestrado');
+    if (p.especializacao) quals.push(`Especialização (${p.especQtd})`);
+    if (p.graduacao) quals.push('2ª Graduação');
+    if (p.certificacao) quals.push(`Certificação (${p.certQtd})`);
+    if (p.capacitacao) quals.push(`Capacitação ${p.horas}h`);
+    const params = [
+      ['Cargo', p.cargoNome], ['Classe/Padrão', p.padrao],
+      ['CJ/FC', p.funcao === 'nenhum' ? 'Nenhum' : p.funcao], ['GAS/GAE/GAPTIC', p.gaptic ? 'Sim' : 'Não'],
+      ['GAACTA', p.gaacta ? 'Sim' : 'Não'], ['Dependentes IRPF', String(p.dependentes)],
+      ['Auxílio pré-escolar', p.creche ? `${p.crecheQtd} dependente(s)` : 'Não'],
+      ['Outras receitas', money(p.outrasReceitas)], ['Outras despesas', money(p.outrasDespesas)],
+      ['Qualificações', quals.join(', ') || 'Nenhuma']
+    ];
+    params.forEach(([k, v], i) => {
+      const col = i % 2, x = M + col * 91;
+      if (col === 0 && i > 0) y += 5.5;
+      doc.setTextColor(100, 112, 138); doc.text(k + ':', x, y);
+      doc.setTextColor(23, 32, 51);
+      const lines = doc.splitTextToSize(v, i === params.length - 1 ? 150 : 50);
+      doc.text(lines, x + 32, y);
+      if (lines.length > 1) y += (lines.length - 1) * 4;
+    });
+    y += 10;
+
+    // Tabela de composição
+    const colX = [M, 105, 145, 182];
+    const tableRow = (cells, opts = {}) => {
+      if (opts.fill) { doc.setFillColor(...opts.fill); doc.rect(M - 2, y - 4.2, W - 2 * M + 4, 6.2, 'F'); }
+      doc.setFont('helvetica', opts.bold ? 'bold' : 'normal');
+      doc.setTextColor(...(opts.color || [23, 32, 51]));
+      cells.forEach((c, i) => {
+        if (i === 0) doc.text(c, colX[0] + (opts.indent || 0), y);
+        else doc.text(c, colX[i] + 14, y, { align: 'right' });
+      });
+      y += 6;
+    };
+    doc.setFontSize(11); doc.setFont('helvetica', 'bold'); doc.setTextColor(23, 32, 51);
+    doc.text('Composição da remuneração (mensal)', M, y); y += 7;
+    doc.setFontSize(9);
+    tableRow(['Rubrica', ...res.map(r => r.titulo)], { bold: true, fill: [243, 245, 249], color: [100, 112, 138] });
+
+    LINHAS.forEach(l => {
+      if (l.grupo) { y += 1; tableRow([l.grupo.toUpperCase()], { bold: true, color: [27, 67, 128] }); return; }
+      const vals = res.map(r => money(r[l.key]));
+      if (l.cls === 'total') tableRow([l.label, ...vals], { bold: true, fill: [232, 239, 255] });
+      else if (l.cls) tableRow([l.label, ...vals], { bold: true });
+      else tableRow([l.label, ...vals]);
+      if (l.aq) {
+        res[0].aqDetalhado.forEach((d, i) => {
+          tableRow([d.label, ...res.map(r => money(r.aqDetalhado[i] ? r.aqDetalhado[i].valor : 0))], { indent: 5, color: [100, 112, 138] });
+        });
+      }
+      if (y > 270) { doc.addPage(); y = 20; }
+    });
+
+    // Evolução
+    y += 6;
+    if (y > 240) { doc.addPage(); y = 20; }
+    doc.setFontSize(11); doc.setFont('helvetica', 'bold'); doc.setTextColor(23, 32, 51);
+    doc.text('Evolução entre cenários', M, y); y += 7;
+    doc.setFontSize(9);
+    const evX = [M, 100, 128, 162, 190];
+    const evRow = (cells, opts = {}) => {
+      if (opts.fill) { doc.setFillColor(...opts.fill); doc.rect(M - 2, y - 4.2, W - 2 * M + 4, 6.2, 'F'); }
+      doc.setFont('helvetica', opts.bold ? 'bold' : 'normal');
+      doc.setTextColor(...(opts.color || [23, 32, 51]));
+      cells.forEach((c, i) => i === 0 ? doc.text(c, evX[0], y) : doc.text(c, evX[i] + 6, y, { align: 'right' }));
+      y += 6;
+    };
+    evRow(['Comparativo', 'Dif. bruto', 'Aum. bruto', 'Dif. líquido', 'Aum. líquido'], { bold: true, fill: [243, 245, 249], color: [100, 112, 138] });
+    comparativos(res).forEach(c => evRow([c.label, money(c.difBruto), pct(c.percBruto), money(c.difLiquido), pct(c.percLiquido)]));
+
+    // Rodapé
+    doc.setFontSize(7.5); doc.setTextColor(154, 164, 184); doc.setFont('helvetica', 'normal');
+    doc.text('Simulação de caráter informativo, sem valor oficial.', M, 289);
+
+    doc.save(`simulacao_pcsjud_${p.cargo}_${p.padrao}.pdf`);
+  }
+
+  // ===================== Eventos =====================
+  el.cargo.addEventListener('change', populateClassePadrao);
+  document.querySelector('.sidebar').addEventListener('input', () => { syncExtras(); calcular(); });
+  document.querySelector('.sidebar').addEventListener('change', () => { syncExtras(); calcular(); });
+  $('gerar-pdf').addEventListener('click', gerarPdf);
+  $('gerar-pdf-top').addEventListener('click', gerarPdf);
+
+  // Inicialização
+  el.cargo.value = 'analista';
+  populateClassePadrao();
+  el.classePadrao.value = 'C13';
+  syncExtras();
+  calcular();
+})();
+</script>
+</body>
+</html>
