@@ -1,21 +1,36 @@
 #!/usr/bin/env bash
-# Publica/atualiza o simulador na VPS. Rode NA VPS, a partir da raiz do repositório:
-#   sudo bash pcsjud/deploy/deploy.sh
+# Publica/atualiza o simulador PCS Judiciário em paineis.tech/pcsjud.
+# Não altera a configuração dos painéis da TS: só copia arquivos e o snippet do Nginx.
+# Rode NA VPS, a partir da raiz do repositório:  sudo bash pcsjud/deploy/deploy.sh
 set -euo pipefail
 
-DEST=/var/www/paineis.tech/pcsjud
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
+DEST=/var/www/pcsjud
+SNIPPET=/etc/nginx/snippets/pcsjud.conf
 
+# 1. Arquivos do site
 mkdir -p "$DEST/assets"
 install -m 644 "$SRC/index.html" "$DEST/index.html"
 install -m 644 "$SRC/assets/"* "$DEST/assets/"
-chown -R www-data:www-data /var/www/paineis.tech 2>/dev/null || true
+chown -R www-data:www-data "$DEST" 2>/dev/null || true
 
-if [ ! -e /etc/nginx/sites-enabled/paineis.tech ]; then
-  install -m 644 "$SRC/deploy/paineis.tech.conf" /etc/nginx/sites-available/paineis.tech
-  ln -s /etc/nginx/sites-available/paineis.tech /etc/nginx/sites-enabled/paineis.tech
-  echo ">> Config do Nginx instalada. Gere o HTTPS com:"
-  echo "   sudo certbot --nginx -d paineis.tech -d www.paineis.tech"
+# 2. Snippet do Nginx
+mkdir -p /etc/nginx/snippets
+install -m 644 "$SRC/deploy/pcsjud.nginx.conf" "$SNIPPET"
+
+# 3. Verifica se o server de paineis.tech já inclui o snippet
+if ! grep -rqs "include $SNIPPET" /etc/nginx/sites-enabled /etc/nginx/conf.d; then
+  echo ""
+  echo ">> FALTA 1 PASSO (só na primeira vez):"
+  echo "   Adicione a linha abaixo dentro do server de paineis.tech (o que tem 'listen 443'):"
+  echo ""
+  echo "       include $SNIPPET;"
+  echo ""
+  echo "   Arquivo(s) onde paineis.tech está configurado:"
+  grep -rls "server_name.*paineis\.tech" /etc/nginx/sites-enabled /etc/nginx/conf.d | sed 's/^/     /' || true
+  echo ""
+  echo "   Depois rode este script de novo."
+  exit 1
 fi
 
 nginx -t && systemctl reload nginx

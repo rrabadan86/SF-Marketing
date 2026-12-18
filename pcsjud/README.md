@@ -7,50 +7,47 @@ Não precisa de build, banco de dados nem backend: são só `index.html` e `asse
 
 ```
 pcsjud/
-├── index.html              # simulador (HTML + CSS + JS, sem Tailwind CDN)
-├── assets/jspdf.umd.min.js # jsPDF 2.5.1 local (geração do relatório)
+├── index.html               # simulador (HTML + CSS + JS)
+├── assets/jspdf.umd.min.js  # jsPDF 2.5.1 local (relatório PDF)
 └── deploy/
-    ├── paineis.tech.conf   # server block do Nginx
-    └── deploy.sh           # copia os arquivos e recarrega o Nginx
+    ├── pcsjud.nginx.conf    # trecho (location) para o server existente de paineis.tech
+    └── deploy.sh            # copia arquivos + trecho e recarrega o Nginx
 ```
 
-## 1. DNS (uma vez)
+O paineis.tech já hospeda os painéis da TS. O simulador **não cria outro server**:
+os arquivos vão para `/var/www/pcsjud` (fora da pasta dos painéis) e o Nginx ganha só
+o trecho `/etc/nginx/snippets/pcsjud.conf`, incluído no server que já existe.
 
-No painel do registrador de `paineis.tech`, crie:
+## Publicar na VPS
 
-| Tipo | Nome  | Valor           |
-|------|-------|-----------------|
-| A    | `@`   | IP da VPS       |
-| A    | `www` | IP da VPS       |
-
-## 2. Nginx e HTTPS na VPS (uma vez)
+1. Vá até a pasta do repositório na VPS (onde está o `docker-compose.yml` do creative-agent)
+   e baixe o branch:
 
 ```bash
-sudo apt update && sudo apt install -y nginx certbot python3-certbot-nginx
+cd /caminho/do/SF-Marketing
+git fetch origin claude/youthful-edison-1ohrso && git checkout claude/youthful-edison-1ohrso
 ```
 
-Libere as portas 80/443 (se usar UFW):
+2. Rode o script:
 
 ```bash
-sudo ufw allow 'Nginx Full'
+sudo bash pcsjud/deploy/deploy.sh
 ```
 
-## 3. Publicar / atualizar
+3. **Só na primeira vez:** o script avisa que falta o `include` e mostra o arquivo do Nginx
+   onde o paineis.tech está configurado. Dentro do bloco `server` com `listen 443`, adicione:
 
-Na VPS, dentro do repositório:
+```nginx
+include /etc/nginx/snippets/pcsjud.conf;
+```
+
+   e rode o script de novo. Ele testa (`nginx -t`) antes de recarregar.
+
+## Atualizar
 
 ```bash
 git pull && sudo bash pcsjud/deploy/deploy.sh
 ```
-
-Na primeira execução o script instala a config do Nginx. Em seguida gere o certificado:
-
-```bash
-sudo certbot --nginx -d paineis.tech -d www.paineis.tech
-```
-
-> Se já existir um `server` para `paineis.tech` (outro painel), não use o arquivo
-> `paineis.tech.conf` inteiro: copie apenas os blocos `location /pcsjud...` para o server existente.
 
 ## Observação
 
