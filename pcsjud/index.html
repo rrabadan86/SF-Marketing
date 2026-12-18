@@ -490,7 +490,7 @@
 
   // ===================== Tabelas de referência =====================
   const vencimentos = {
-    analista: { 'A1': 6188.61, 'A2': 6374.26, 'A3': 6565.49, 'A4': 6939.74, 'A5': 7147.92, 'B6': 7362.36, 'B7': 7583.23, 'B8': 7810.73, 'B9': 8255.95, 'C10': 8503.62, 'C11': 8758.73, 'C12': 9021.49, 'C13': 9292.14 },
+    analista: { 'A1': 6188.61, 'A2': 6374.26, 'A3': 6565.5, 'A4': 6939.74, 'A5': 7147.92, 'B6': 7362.36, 'B7': 7583.23, 'B8': 7810.73, 'B9': 8255.95, 'C10': 8503.62, 'C11': 8758.73, 'C12': 9021.49, 'C13': 9292.14 },
     tecnico:  { 'A1': 3771.89, 'A2': 3885.05, 'A3': 4001.6,  'A4': 4121.65, 'A5': 4245.29, 'B6': 4499.01, 'B7': 4633.98, 'B8': 4772.99, 'B9': 4916.18, 'C10': 5198.37, 'C11': 5354.32, 'C12': 5514.95, 'C13': 5679.4 }
   };
   const funcoes = (window.PCSJUD_CONFIG && window.PCSJUD_CONFIG.funcoes) || {}; // editar em config.js
@@ -690,12 +690,14 @@
 
       // GAACTA: CFG.gaacta (15%) sobre verbas remuneratórias (exceto auxílios e outras receitas); isenta de IRPF/Funpresp
       // Substituição: valor da função substituída (reajustado no cenário) proporcional aos dias
-      const substituicao = p.substituicao ? r2(r2((funcoes[p.subFuncao] || 0) * fatorFuncao) / p.subDiasMes * p.subDias) : 0;
+      const valorSubMes = p.substituicao ? r2((funcoes[p.subFuncao] || 0) * fatorFuncao) : 0;
+      const substituicao = p.substituicao ? r2(valorSubMes / p.subDiasMes * p.subDias) : 0;
       const baseGaacta = vb + gaj + gaptic + funcao + substituicao + aq.total;
-      // Substituição de CJ-1 a CJ-4 sem GAACTA própria: GAACTA proporcional aos dias substituídos
+      // Substituição de CJ-1 a CJ-4 sem GAACTA própria: GAACTA de um mês inteiro com a CJ integral,
+      // proporcional aos dias substituídos (conferido em contracheque 11/2026, rubrica 83)
       const gaactaSub = !p.gaacta && substituicao > 0 && /^CJ/.test(p.subFuncao);
       const gaacta = p.gaacta ? r2(baseGaacta * PCT_GAACTA)
-        : gaactaSub ? r2(r2(baseGaacta * PCT_GAACTA) / p.subDiasMes * p.subDias) : 0;
+        : gaactaSub ? r2(r2((vb + gaj + gaptic + funcao + aq.total + valorSubMes) * PCT_GAACTA) / p.subDiasMes * p.subDias) : 0;
 
       const totalBruto = baseGaacta + gaacta + VALOR_ALIMENTACAO + totalCreche + p.outrasReceitas;
 
