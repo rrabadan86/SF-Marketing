@@ -364,7 +364,7 @@
             <option value="31">Dezembro (31 dias)</option>
         </select>
       </div>
-      <div class="hint sub-campos" data-extra-of="substituicao">Valor proporcional: função ÷ dias do mês × dias substituídos. Entra no IR e na GAACTA; não entra no Funpresp.</div>
+      <div class="hint sub-campos" data-extra-of="substituicao">Valor proporcional: função ÷ dias do mês × dias substituídos. Entra no IR e na base da GAACTA; não entra no Funpresp. Em CJ-1 a CJ-4, quem não tem GAACTA recebe a GAACTA proporcional aos dias.</div>
     </section>
 
     <section class="group">
@@ -425,9 +425,22 @@
         <label class="lbl"><span class="switch"><input autocomplete="off" type="checkbox" id="auxilio-creche" checked><span class="knob"></span></span>Auxílio pré-escolar</label>
         <div class="extra"><input autocomplete="off" type="number" id="auxilio-creche-qtd" value="1" min="0" aria-label="Quantidade de dependentes no auxílio pré-escolar"></div>
       </div>
-      <div class="field" style="margin-top:10px">
-        <label for="dependentes-irpf">Dependentes (IRPF)</label>
-        <input autocomplete="off" type="number" id="dependentes-irpf" value="2" min="0">
+      <div class="row-2" style="margin-top:10px">
+        <div class="field">
+          <label for="dependentes-irpf">Dependentes (IRPF)</label>
+          <input autocomplete="off" type="number" id="dependentes-irpf" value="2" min="0">
+        </div>
+        <div class="field">
+          <label for="funpresp-aliq">Funpresp-Jud (alíquota)</label>
+          <select id="funpresp-aliq" autocomplete="off">
+            <option value="0">Nenhuma</option>
+            <option value="0.085" selected>8,5%</option>
+            <option value="0.08">8,0%</option>
+            <option value="0.075">7,5%</option>
+            <option value="0.07">7,0%</option>
+            <option value="0.065">6,5%</option>
+          </select>
+        </div>
       </div>
       <div class="row-2">
         <div class="field">
@@ -575,6 +588,8 @@
       creche: el.auxilioCreche.checked,
       crecheQtd: int(el.auxilioCrecheQtd.value),
       dependentes: int(el.dependentesIrpf.value),
+      funprespAliq: Number($('funpresp-aliq').value) || 0,
+      funprespTxt: $('funpresp-aliq').options[$('funpresp-aliq').selectedIndex].text,
       outrasReceitas: num(el.outrasReceitas.value),
       outrasDespesas: num(el.outrasDespesas.value),
       emprestimos: num(el.emprestimos.value)
@@ -675,18 +690,21 @@
       // Substituição: valor da função substituída (reajustado no cenário) proporcional aos dias
       const substituicao = p.substituicao ? r2(r2((funcoes[p.subFuncao] || 0) * fatorFuncao) / p.subDiasMes * p.subDias) : 0;
       const baseGaacta = vb + gaj + gaptic + funcao + substituicao + aq.total;
-      const gaacta = p.gaacta ? r2(baseGaacta * PCT_GAACTA) : 0;
+      // Substituição de CJ-1 a CJ-4 sem GAACTA própria: GAACTA proporcional aos dias substituídos
+      const gaactaSub = !p.gaacta && substituicao > 0 && /^CJ/.test(p.subFuncao);
+      const gaacta = p.gaacta ? r2(baseGaacta * PCT_GAACTA)
+        : gaactaSub ? r2(r2(baseGaacta * PCT_GAACTA) / p.subDiasMes * p.subDias) : 0;
 
       const totalBruto = baseGaacta + gaacta + VALOR_ALIMENTACAO + totalCreche + p.outrasReceitas;
 
       // PSS sobre o teto do INSS (tabela progressiva 2026)
       const pss = calculatePssProgressiva(TETO_INSS_PROPOSTO);
 
-      // Funpresp: (VB + GAJ + GAPTIC + AQ títulos) acima do teto RGPS.
+      // Funpresp: alíquota escolhida (Nenhuma, 6,5% a 8,5%) sobre (VB + GAJ + GAPTIC + AQ títulos) acima do teto RGPS.
       // AQ Treinamento NÃO entra (conferido em contracheque real de 12/2026).
       const remParticipacao = r2(Math.max(vb + gaj + gaptic + aq.qualificacao - TETO_INSS_PROPOSTO, 0));
       const baseFunpresp = remParticipacao;
-      const funpresp = r2(baseFunpresp * 0.085);
+      const funpresp = r2(baseFunpresp * p.funprespAliq);
 
       // IRPF: verbas remuneratórias (sem GAACTA)
       const baseIrpf = vb + gaj + gaptic + funcao + substituicao + aq.total - pss - funpresp - deducaoDependente;
@@ -732,7 +750,7 @@
     { key: 'totalBruto', label: 'Total bruto', cls: 'total-bruto' },
     { grupo: 'Descontos' },
     { key: 'pss', label: 'PSS' },
-    { key: 'funpresp', label: 'Funpresp (8,5%)' },
+    { key: 'funpresp', get label() { return `Funpresp (${funprespRotulo})`; } },
     { key: 'irpf', label: 'IRPF' },
     { key: 'outrasDespesas', label: 'Outras despesas' },
     { key: 'emprestimos', label: 'Empréstimos consignados' },
@@ -890,7 +908,7 @@
         <div class="footnote">
           Premissas: progressão de um padrão por ano (2027: padrão selecionado e seguinte; 2028: seguinte e subsequente, quando existirem);
           reajuste de 8% ao ano sobre VB, CJ/FC e VR (ATUAL = jul/2026); PSS e IRPF pelas tabelas progressivas de ${CFG.previdencia.ano};
-          Funpresp de 8,5% sobre VB + GAJ + GAPTIC + AQ de títulos (sem AQ treinamento) acima de ${fmt(TETO_INSS_PROPOSTO)};
+          Funpresp (${funprespRotulo}) sobre VB + GAJ + GAPTIC + AQ de títulos (sem AQ treinamento) acima de ${fmt(TETO_INSS_PROPOSTO)};
           rendimentos tributáveis sem auxílios; GAACTA isenta de IRPF/Funpresp.
         </div>
       </section>`;
@@ -912,9 +930,11 @@
     }).join('')).join('');
   }
 
+  let funprespRotulo = '8,5%';
   function calcular() {
     try {
       const p = readInputs();
+      funprespRotulo = p.funprespTxt === 'Nenhuma' ? 'não participa' : p.funprespTxt;
       const res = simular(p);
       res.forEach((r, i) => { r.idx = i; });
       if (colAtiva >= res.length) colAtiva = 0;
@@ -1003,7 +1023,8 @@
     const params = [
       ['Cargo', p.cargoNome], ['Classe/Padrão', p.padrao],
       ['CJ/FC', p.funcao === 'nenhum' ? 'Nenhum' : p.funcao], ['GAS/GAE/GAPTIC', p.gaptic ? 'Sim' : 'Não'],
-      ['GAACTA', p.gaacta ? 'Sim' : 'Não'], ['Dependentes IRPF', String(p.dependentes)],
+      ['GAACTA', p.gaacta ? 'Sim' : (p.substituicao && /^CJ/.test(p.subFuncao) ? 'Proporcional (substituição)' : 'Não')], ['Dependentes IRPF', String(p.dependentes)],
+      ['Funpresp-Jud', p.funprespTxt],
       ['Auxílio pré-escolar', p.creche ? `${p.crecheQtd} dependente(s)` : 'Não'],
       ['Outras receitas', money(p.outrasReceitas)], ['Outras despesas', money(p.outrasDespesas)],
       ['Substituição', p.substituicao ? `${p.subFuncao} – ${p.subDias} dia(s) em ${p.subMesNome}` : 'Não'],
