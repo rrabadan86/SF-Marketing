@@ -509,8 +509,8 @@
   // (ATUAL: padrão; 2027: padrão e padrão+1; 2028: padrão+1 e padrão+2), se existirem.
   const ANOS = [
     { id: '2026_jul', nome: 'Julho/2026',    reajuste: 1.08,               passos: [0] },
-    { id: '2027',     nome: 'Proposta Julho/27', reajuste: 1.08 * 1.08,        passos: [0, 1] },
-    { id: '2028',     nome: 'Proposta Julho/28', reajuste: 1.08 * 1.08 * 1.08, passos: [1, 2] }
+    { id: '2027',     nome: 'Julho/27',          reajuste: 1.08 * 1.08,        passos: [0, 1] },
+    { id: '2028',     nome: 'Julho/28',          reajuste: 1.08 * 1.08 * 1.08, passos: [1, 2] }
   ];
 
   function montarCenarios(cargo, padrao) {
@@ -814,7 +814,7 @@
   }
 
   // Nome curto do cenário: Julho/2026, Julho/27, Julho/28
-  const curto = r => r.titulo.replace('Proposta ', '');
+  const curto = r => r.titulo;
 
   function agruparPorAno(res) {
     const grupos = [];
