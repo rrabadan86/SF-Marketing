@@ -296,8 +296,8 @@
             <option value="FC-1">FC-1</option>
             <option value="FC-2">FC-2</option>
             <option value="FC-3">FC-3</option>
-            <option value="FC-4" selected>FC-4</option>
-            <option value="FC-5">FC-5</option>
+            <option value="FC-4">FC-4</option>
+            <option value="FC-5" selected>FC-5</option>
             <option value="FC-6">FC-6</option>
             <option value="CJ-1">CJ-1</option>
             <option value="CJ-2">CJ-2</option>
@@ -417,7 +417,7 @@
     analista: { 'A1': 6188.61, 'A2': 6374.26, 'A3': 6565.49, 'A4': 6939.74, 'A5': 7147.92, 'B6': 7362.36, 'B7': 7583.23, 'B8': 7810.73, 'B9': 8255.95, 'C10': 8503.62, 'C11': 8758.73, 'C12': 9021.49, 'C13': 9292.14 },
     tecnico:  { 'A1': 3771.89, 'A2': 3885.05, 'A3': 4001.6,  'A4': 4121.65, 'A5': 4245.29, 'B6': 4499.01, 'B7': 4633.98, 'B8': 4772.99, 'B9': 4916.18, 'C10': 5198.37, 'C11': 5354.32, 'C12': 5514.95, 'C13': 5679.4 }
   };
-  const funcoes = { 'FC-1': 1397.69, 'FC-2': 1610.15, 'FC-3': 2232.38, 'FC-4': 2561.74, 'FC-5': 3236.46, 'FC-6': 3911.23, 'CJ-1': 6729.17, 'CJ-2': 8152.09, 'CJ-3': 10191.75, 'CJ-4': 11841.44 };
+  const funcoes = (window.PCSJUD_CONFIG && window.PCSJUD_CONFIG.funcoes) || {}; // editar em config.js
 
   // Cada ano mostra o padrão selecionado deslocado pelos "passos" de progressão
   // (ATUAL: padrão; 2027: padrão e padrão+1; 2028: padrão+1 e padrão+2), se existirem.

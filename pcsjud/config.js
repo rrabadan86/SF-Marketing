@@ -18,6 +18,17 @@ window.PCSJUD_CONFIG = {
   auxilioPreEscolar: 1288.47,        // auxílio-creche, por dependente
 
   // ---------------------------------------------------------------------------
+  // Funções comissionadas (FC) e cargos em comissão (CJ) – valor mensal integral
+  // ATENÇÃO: são valores-base ANTERIORES ao reajuste de jul/2026; o simulador aplica
+  // 8% para o ATUAL (jul/2026), 8% de novo em 2027 e em 2028.
+  // Também é a base da substituição (valor ÷ 30 × dias).
+  // ---------------------------------------------------------------------------
+  funcoes: {
+    'FC-1': 1397.69, 'FC-2': 1610.15, 'FC-3': 2232.38, 'FC-4': 2561.74, 'FC-5': 3236.46, 'FC-6': 3911.23,
+    'CJ-1': 6729.17, 'CJ-2': 8152.09, 'CJ-3': 10191.75, 'CJ-4': 11841.44
+  },
+
+  // ---------------------------------------------------------------------------
   // Previdência (PSS) – tabela progressiva do RGPS
   // O TETO DO INSS é o limite da ÚLTIMA faixa. Ele também é usado no cálculo
   // do Funpresp-Jud (a contribuição incide sobre o que passa do teto).
