@@ -16,6 +16,7 @@ window.PCSJUD_CONFIG = {
   // ---------------------------------------------------------------------------
   auxilioAlimentacao: 1860.51,
   auxilioPreEscolar: 1288.47,        // auxílio-creche, por dependente
+  gaacta: 0.15,                      // GAACTA: percentual sobre as verbas remuneratórias (0.15 = 15%)
 
   // ---------------------------------------------------------------------------
   // Funções comissionadas (FC) e cargos em comissão (CJ) – valor mensal integral

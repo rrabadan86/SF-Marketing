@@ -377,7 +377,7 @@
         </div>
       </div>
       <div class="field">
-        <label id="lbl-gaacta">GAACTA (35% líquido)</label>
+        <label id="lbl-gaacta">GAACTA (<span class="gaacta-pct"></span> líquido)</label>
         <div class="seg" role="radiogroup" aria-labelledby="lbl-gaacta">
           <input autocomplete="off" type="radio" name="gaacta" id="gaacta-nao" value="nao" checked><label for="gaacta-nao">Não</label>
           <input autocomplete="off" type="radio" name="gaacta" id="gaacta-sim" value="sim"><label for="gaacta-sim">Sim</label>
@@ -511,6 +511,9 @@
   }
   const VALOR_ALIMENTACAO = CFG.auxilioAlimentacao;
   const VALOR_CRECHE = CFG.auxilioPreEscolar;
+  const PCT_GAACTA = CFG.gaacta ?? 0.15;
+  const PCT_GAACTA_TXT = (PCT_GAACTA * 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '%';
+  document.querySelectorAll('.gaacta-pct').forEach(e => { e.textContent = PCT_GAACTA_TXT; });
   const DEDUCAO_DEPENDENTE = CFG.irpf.deducaoPorDependente;
   const TETO_INSS_PROPOSTO = CFG.previdencia.faixas[CFG.previdencia.faixas.length - 1].ate; // teto RGPS
   const TETO_CONSTITUCIONAL = CFG.tetoConstitucional.valor;
@@ -668,11 +671,11 @@
       const vr = r2((CJ1_BASE * c.reajuste) * 0.065);
       const aq = getAqProposto(vr, p);
 
-      // GAACTA: 35% sobre verbas remuneratórias (exceto auxílios e outras receitas); isenta de IRPF/Funpresp
+      // GAACTA: CFG.gaacta (15%) sobre verbas remuneratórias (exceto auxílios e outras receitas); isenta de IRPF/Funpresp
       // Substituição: valor da função substituída (reajustado no cenário) proporcional aos dias
       const substituicao = p.substituicao ? r2(r2((funcoes[p.subFuncao] || 0) * fatorFuncao) / p.subDiasMes * p.subDias) : 0;
       const baseGaacta = vb + gaj + gaptic + funcao + substituicao + aq.total;
-      const gaacta = p.gaacta ? r2(baseGaacta * 0.35) : 0;
+      const gaacta = p.gaacta ? r2(baseGaacta * PCT_GAACTA) : 0;
 
       const totalBruto = baseGaacta + gaacta + VALOR_ALIMENTACAO + totalCreche + p.outrasReceitas;
 
@@ -721,7 +724,7 @@
     { key: 'funcao', label: 'CJ/FC' },
     { key: 'substituicao', label: 'Substituição de CJ/FC (proporcional)' },
     { key: 'gaptic', label: 'GAS/GAE/GAPTIC (35%)' },
-    { key: 'gaacta', label: 'GAACTA (35% líquido)' },
+    { key: 'gaacta', label: `GAACTA (${PCT_GAACTA_TXT} líquido)` },
     { key: 'aq', label: 'Adicional de Qualificação (AQ)', aq: true },
     { key: 'alimentacao', label: 'Auxílio-alimentação' },
     { key: 'creche', label: 'Auxílio pré-escolar' },

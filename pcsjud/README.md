@@ -36,6 +36,7 @@ Edite só o `pcsjud/config.js`:
 |---|---|
 | `auxilioAlimentacao` | Auxílio-alimentação mensal |
 | `auxilioPreEscolar` | Auxílio pré-escolar (creche) por dependente |
+| `gaacta` | Percentual da GAACTA (0.15 = 15%) |
 | `previdencia.faixas` | Faixas do PSS; o `ate` da **última faixa é o teto do INSS** (também usado no Funpresp) |
 | `funcoes` | Valores vigentes das FC/CJ (o simulador reajusta 8% em 2027 e 2028) – também usados na substituição |
 | `tetoConstitucional` | Teto constitucional exibido em "Outras informações" |
