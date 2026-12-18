@@ -146,7 +146,16 @@
   .kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--c, var(--navy-700)); }
   .kpi-head { display: flex; justify-content: space-between; align-items: center; }
   .kpi-title { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-  .kpi-net { font-size: 28px; font-weight: 800; letter-spacing: -.02em; margin: 8px 0 2px; }
+  .kpi-net { font-size: 28px; font-weight: 800; letter-spacing: -.02em; margin: 6px 0 2px; }
+  .kpi-line { padding-top: 10px; }
+  .kpi-line + .kpi-line { margin-top: 10px; border-top: 1px dashed var(--border); }
+  .kpi-line-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .kpi.multi .kpi-net { font-size: 22px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700;
+    padding: 2px 8px; border-radius: 6px; background: #eef1f6; color: var(--navy-800);
+  }
+  .chip small { font-weight: 500; color: var(--muted); font-size: 11px; }
   .kpi-sub { color: var(--muted); font-size: 12.5px; }
   .kpi-sub b { color: var(--text); font-weight: 600; }
   .badge {
@@ -162,7 +171,15 @@
   .section-head span { color: var(--muted); font-size: 12.5px; }
   .table-wrap { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; }
-  th, td { padding: 9px 20px; text-align: right; white-space: nowrap; }
+  th, td { padding: 9px 10px; text-align: right; white-space: nowrap; }
+  .comp td, .comp th { font-size: 13px; }
+  .comp td:first-child { white-space: normal; min-width: 170px; }
+  th:first-child, td:first-child { padding-left: 20px; }
+  th:last-child, td:last-child { padding-right: 20px; }
+  .gs { border-left: 1px solid var(--border); }
+  thead th.th-year { text-align: center; border-bottom: 0; padding-bottom: 2px; color: var(--navy-700); }
+  thead th.th-pad { text-align: right; padding-left: 10px; font-size: 12px; letter-spacing: 0; text-transform: none; color: var(--text); padding-top: 2px; }
+  thead tr:first-child th { border-bottom: 0; }
   th:first-child, td:first-child { text-align: left; }
   thead th {
     font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted);
@@ -367,11 +384,27 @@
   };
   const funcoes = { 'FC-1': 1397.69, 'FC-2': 1610.15, 'FC-3': 2232.38, 'FC-4': 2561.74, 'FC-5': 3236.46, 'FC-6': 3911.23, 'CJ-1': 6729.17, 'CJ-2': 8152.09, 'CJ-3': 10191.75, 'CJ-4': 11841.44 };
 
-  const CENARIOS = [
-    { id: '2026_jul', nome: 'ATUAL',         curto: 'Atual', reajuste: 1.08 },
-    { id: '2027',     nome: 'Proposta 2027', curto: '2027',  reajuste: 1.08 * 1.08 },
-    { id: '2028',     nome: 'Proposta 2028', curto: '2028',  reajuste: 1.08 * 1.08 * 1.08 }
+  // Cada ano mostra o padrão selecionado deslocado pelos "passos" de progressão
+  // (ATUAL: padrão; 2027: padrão e padrão+1; 2028: padrão+1 e padrão+2), se existirem.
+  const ANOS = [
+    { id: '2026_jul', nome: 'ATUAL',         reajuste: 1.08,               passos: [0] },
+    { id: '2027',     nome: 'Proposta 2027', reajuste: 1.08 * 1.08,        passos: [0, 1] },
+    { id: '2028',     nome: 'Proposta 2028', reajuste: 1.08 * 1.08 * 1.08, passos: [1, 2] }
   ];
+
+  function montarCenarios(cargo, padrao) {
+    const lista = Object.keys(vencimentos[cargo]);
+    const idx = lista.indexOf(padrao);
+    const cols = [];
+    ANOS.forEach((a, ano) => {
+      let padroes = a.passos.map(s => idx + s).filter(i => i < lista.length).map(i => lista[i]);
+      if (!padroes.length) padroes = [lista[lista.length - 1]]; // topo da carreira
+      [...new Set(padroes)].forEach((pd, k) => cols.push({
+        id: `${a.id}_${pd}`, ano, titulo: a.nome, reajuste: a.reajuste, padrao: pd, primeiraDoAno: k === 0
+      }));
+    });
+    return cols;
+  }
   const CJ1_BASE = 10990.74;
   const VALOR_ALIMENTACAO = 1860.51;
   const VALOR_CRECHE = 1288.47;
@@ -514,13 +547,12 @@
   }
 
   function simular(p) {
-    const vencimento = vencimentos[p.cargo][p.padrao];
     const totalCreche = p.creche ? p.crecheQtd * VALOR_CRECHE : 0;
     const deducaoDependente = p.dependentes * DEDUCAO_DEPENDENTE;
     const funcaoBase = funcoes[p.funcao] || 0;
 
-    return CENARIOS.map(c => {
-      const vb = vencimento * c.reajuste;
+    return montarCenarios(p.cargo, p.padrao).map(c => {
+      const vb = vencimentos[p.cargo][c.padrao] * c.reajuste;
       const gaj = vb * 1.40;
       const gaptic = p.gaptic ? vb * 0.35 : 0;
       const funcao = funcaoBase * c.reajuste;
@@ -546,7 +578,7 @@
 
       const totalDescontos = pss + funpresp + irpf + p.outrasDespesas;
       return {
-        id: c.id, titulo: c.nome, curto: c.curto, vr,
+        id: c.id, ano: c.ano, titulo: c.titulo, padrao: c.padrao, primeiraDoAno: c.primeiraDoAno, vr,
         vb, gaj, funcao, gaptic, gaacta,
         aq: aq.total, aqDetalhado: aq.detalhes,
         alimentacao: VALOR_ALIMENTACAO, creche: totalCreche, outrasReceitas: p.outrasReceitas,
@@ -582,26 +614,41 @@
   let aqAberto = false;
   let ultimo = null;
 
-  function valorCell(v) {
-    return `<td class="num${v < 0 ? ' neg' : ''}">${fmt(v)}</td>`;
+  const gs = c => c.primeiraDoAno ? ' gs' : '';
+  function valorCell(v, c) {
+    return `<td class="num${v < 0 ? ' neg' : ''}${gs(c)}">${fmt(v)}</td>`;
+  }
+
+  function agruparPorAno(res) {
+    const grupos = [];
+    res.forEach(c => {
+      if (!grupos[c.ano]) grupos[c.ano] = { titulo: c.titulo, cols: [] };
+      grupos[c.ano].cols.push(c);
+    });
+    return grupos;
+  }
+
+  function variacaoBadge(valor, base) {
+    const d = base !== 0 ? (valor - base) / base * 100 : 0;
+    return `<span class="badge${d < 0 ? ' down' : ''}" title="Variação do líquido em relação ao ATUAL">${d >= 0 ? '▲' : '▼'} ${pct(Math.abs(d))}</span>`;
   }
 
   function renderKpis(res) {
     const cores = ['var(--navy-700)', 'var(--blue)', 'var(--accent)'];
-    return `<div class="kpis">${res.map((r, i) => {
-      let badge = '<span class="badge neutral">Base</span>';
-      if (i > 0) {
-        const prev = res[i - 1].totalLiquido;
-        const d = prev !== 0 ? (r.totalLiquido - prev) / prev * 100 : 0;
-        badge = `<span class="badge${d < 0 ? ' down' : ''}">${d >= 0 ? '▲' : '▼'} ${pct(Math.abs(d))}</span>`;
-      }
-      return `
-        <div class="card kpi" style="--c:${cores[i]}">
-          <div class="kpi-head"><span class="kpi-title">${r.titulo}</span>${badge}</div>
-          <div class="kpi-net num">${fmt(r.totalLiquido)}</div>
-          <div class="kpi-sub">Líquido · Bruto <b class="num">${fmt(r.totalBruto)}</b></div>
-        </div>`;
-    }).join('')}</div>`;
+    const base = res[0];
+    return `<div class="kpis">${agruparPorAno(res).map((g, i) => `
+      <div class="card kpi${g.cols.length > 1 ? ' multi' : ''}" style="--c:${cores[i]}">
+        <div class="kpi-head"><span class="kpi-title">${g.titulo}</span></div>
+        ${g.cols.map(c => `
+          <div class="kpi-line">
+            <div class="kpi-line-head">
+              <span class="chip">${c.padrao}${c.padrao !== base.padrao ? ' <small>progressão</small>' : ''}</span>
+              ${i === 0 ? '<span class="badge neutral">Base</span>' : variacaoBadge(c.totalLiquido, base.totalLiquido)}
+            </div>
+            <div class="kpi-net num">${fmt(c.totalLiquido)}</div>
+            <div class="kpi-sub">Líquido · Bruto <b class="num">${fmt(c.totalBruto)}</b></div>
+          </div>`).join('')}
+      </div>`).join('')}</div>`;
   }
 
   function renderComposicao(res) {
@@ -618,29 +665,32 @@
                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>${l.label}
              </button>`
           : l.label;
-        let html = `<tr class="${cls} strong"><td>${label}</td>${vals.map(valorCell).join('')}</tr>`;
+        let html = `<tr class="${cls} strong"><td>${label}</td>${vals.map((v, j) => valorCell(v, res[j])).join('')}</tr>`;
         if (temDetalhe) {
           html += res[0].aqDetalhado.map((d, i) => `
             <tr class="sub aq-det" ${aqAberto ? '' : 'hidden'}>
               <td>${d.label}</td>
-              ${res.map(r => valorCell(r.aqDetalhado[i] ? r.aqDetalhado[i].valor : 0)).join('')}
+              ${res.map(r => valorCell(r.aqDetalhado[i] ? r.aqDetalhado[i].valor : 0, r)).join('')}
             </tr>`).join('');
-          html += `<tr class="sub aq-det" ${aqAberto ? '' : 'hidden'}><td>Valor de Referência (VR = 6,5% do CJ-1)</td>${res.map(r => `<td class="num">${fmt(r.vr)}</td>`).join('')}</tr>`;
+          html += `<tr class="sub aq-det" ${aqAberto ? '' : 'hidden'}><td>Valor de Referência (VR = 6,5% do CJ-1)</td>${res.map(r => `<td class="num${gs(r)}">${fmt(r.vr)}</td>`).join('')}</tr>`;
         }
         return html;
       }
-      return `<tr class="${cls}"><td>${l.label}</td>${vals.map(valorCell).join('')}</tr>`;
+      return `<tr class="${cls}"><td>${l.label}</td>${vals.map((v, j) => valorCell(v, res[j])).join('')}</tr>`;
     }).join('');
 
     return `
       <section class="card section">
         <div class="section-head">
           <h3>Composição da remuneração</h3>
-          <span>Valores mensais por cenário</span>
+          <span>Valores mensais por cenário e classe/padrão</span>
         </div>
         <div class="table-wrap">
-          <table>
-            <thead><tr><th>Rubrica</th>${res.map(r => `<th>${r.titulo}</th>`).join('')}</tr></thead>
+          <table class="comp">
+            <thead>
+              <tr><th rowspan="2">Rubrica</th>${agruparPorAno(res).map(g => `<th class="th-year gs" colspan="${g.cols.length}">${g.titulo}</th>`).join('')}</tr>
+              <tr>${res.map(r => `<th class="th-pad${gs(r)}">${r.padrao}</th>`).join('')}</tr>
+            </thead>
             <tbody>${rows}</tbody>
           </table>
         </div>
@@ -648,11 +698,11 @@
   }
 
   function comparativos(res) {
-    return [
-      { from: res[0], to: res[1], label: 'ATUAL × 2027' },
-      { from: res[1], to: res[2], label: '2027 × 2028' },
-      { from: res[0], to: res[2], label: 'ATUAL × 2028 (acumulado)' }
-    ].map(c => {
+    const base = res[0];
+    return res.slice(1).map(r => ({
+      from: base, to: r,
+      label: `ATUAL (${base.padrao}) → ${r.titulo.replace('Proposta ', '')} (${r.padrao})`
+    })).map(c => {
       const difBruto = c.to.totalBruto - c.from.totalBruto;
       const difLiquido = c.to.totalLiquido - c.from.totalLiquido;
       return {
@@ -675,7 +725,7 @@
       </tr>`).join('');
     return `
       <section class="card section">
-        <div class="section-head"><h3>Evolução entre cenários</h3><span>Diferença mensal</span></div>
+        <div class="section-head"><h3>Evolução entre cenários</h3><span>Diferença mensal em relação ao ATUAL</span></div>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Comparativo</th><th>Dif. bruto</th><th>Aumento bruto</th><th>Dif. líquido</th><th>Aumento líquido</th></tr></thead>
@@ -683,7 +733,8 @@
           </table>
         </div>
         <div class="footnote">
-          Premissas: reajuste de 8% ao ano sobre VB, CJ/FC e VR (ATUAL = jul/2026); PSS e IRPF pelas tabelas progressivas de 2026;
+          Premissas: progressão de um padrão por ano (2027: padrão selecionado e seguinte; 2028: seguinte e subsequente, quando existirem);
+          reajuste de 8% ao ano sobre VB, CJ/FC e VR (ATUAL = jul/2026); PSS e IRPF pelas tabelas progressivas de 2026;
           Funpresp de 8,5% sobre a parcela acima de ${fmt(TETO_INSS_PROPOSTO)}; GAACTA isenta de IRPF/Funpresp.
         </div>
       </section>`;
@@ -771,21 +822,31 @@
     y += 10;
 
     // Tabela de composição
-    const colX = [M, 105, 145, 182];
+    // Colunas de valores alinhadas à direita, da margem direita para a esquerda
+    const passo = res.length > 3 ? 24 : 34;
+    const right = res.map((_, i) => (W - M) - (res.length - 1 - i) * passo);
     const tableRow = (cells, opts = {}) => {
-      if (opts.fill) { doc.setFillColor(...opts.fill); doc.rect(M - 2, y - 4.2, W - 2 * M + 4, 6.2, 'F'); }
+      if (opts.fill) { doc.setFillColor(...opts.fill); doc.rect(M - 2, y - 4, W - 2 * M + 4, 5.8, 'F'); }
       doc.setFont('helvetica', opts.bold ? 'bold' : 'normal');
       doc.setTextColor(...(opts.color || [23, 32, 51]));
       cells.forEach((c, i) => {
-        if (i === 0) doc.text(c, colX[0] + (opts.indent || 0), y);
-        else doc.text(c, colX[i] + 14, y, { align: 'right' });
+        if (i === 0) doc.text(c, M + (opts.indent || 0), y);
+        else doc.text(c, right[i - 1], y, { align: 'right' });
       });
-      y += 6;
+      y += 5.6;
     };
     doc.setFontSize(11); doc.setFont('helvetica', 'bold'); doc.setTextColor(23, 32, 51);
     doc.text('Composição da remuneração (mensal)', M, y); y += 7;
-    doc.setFontSize(9);
-    tableRow(['Rubrica', ...res.map(r => r.titulo)], { bold: true, fill: [243, 245, 249], color: [100, 112, 138] });
+    doc.setFontSize(8.5);
+    // Linha 1 do cabeçalho: ano centralizado sobre suas colunas
+    doc.setFillColor(243, 245, 249); doc.rect(M - 2, y - 4, W - 2 * M + 4, 5.8, 'F');
+    doc.setFont('helvetica', 'bold'); doc.setTextColor(27, 67, 128);
+    agruparPorAno(res).forEach(g => {
+      const ini = res.indexOf(g.cols[0]), fim = res.indexOf(g.cols[g.cols.length - 1]);
+      doc.text(g.titulo, (right[ini] - 20 + right[fim]) / 2, y, { align: 'center' });
+    });
+    y += 4;
+    tableRow(['Rubrica', ...res.map(r => r.padrao)], { bold: true, fill: [243, 245, 249], color: [100, 112, 138] });
 
     LINHAS.forEach(l => {
       if (l.grupo) { y += 1; tableRow([l.grupo.toUpperCase()], { bold: true, color: [27, 67, 128] }); return; }
@@ -807,7 +868,7 @@
     doc.setFontSize(11); doc.setFont('helvetica', 'bold'); doc.setTextColor(23, 32, 51);
     doc.text('Evolução entre cenários', M, y); y += 7;
     doc.setFontSize(9);
-    const evX = [M, 100, 128, 162, 190];
+    const evX = [M, 112, 136, 166, 190];
     const evRow = (cells, opts = {}) => {
       if (opts.fill) { doc.setFillColor(...opts.fill); doc.rect(M - 2, y - 4.2, W - 2 * M + 4, 6.2, 'F'); }
       doc.setFont('helvetica', opts.bold ? 'bold' : 'normal');
@@ -816,7 +877,7 @@
       y += 6;
     };
     evRow(['Comparativo', 'Dif. bruto', 'Aum. bruto', 'Dif. líquido', 'Aum. líquido'], { bold: true, fill: [243, 245, 249], color: [100, 112, 138] });
-    comparativos(res).forEach(c => evRow([c.label, money(c.difBruto), pct(c.percBruto), money(c.difLiquido), pct(c.percLiquido)]));
+    comparativos(res).forEach(c => evRow([c.label.replace('→', 'x'), money(c.difBruto), pct(c.percBruto), money(c.difLiquido), pct(c.percLiquido)]));
 
     // Rodapé
     doc.setFontSize(7.5); doc.setTextColor(154, 164, 184); doc.setFont('helvetica', 'normal');
