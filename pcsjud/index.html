@@ -578,8 +578,8 @@
       // PSS sobre o teto do INSS (tabela progressiva 2026)
       const pss = calculatePssProgressiva(TETO_INSS_PROPOSTO);
 
-      // Funpresp: (VB + GAJ + GAPTIC + AQ títulos) acima do teto
-      const remParticipacao = Math.max(vb + gaj + gaptic + aq.qualificacao - TETO_INSS_PROPOSTO, 0);
+      // Funpresp: (VB + GAJ + GAPTIC + AQ títulos + AQ treinamento) acima do teto RGPS
+      const remParticipacao = Math.max(vb + gaj + gaptic + aq.total - TETO_INSS_PROPOSTO, 0);
       const baseFunpresp = remParticipacao;
       const funpresp = baseFunpresp * 0.085;
 
@@ -779,7 +779,8 @@
         <div class="footnote">
           Premissas: progressão de um padrão por ano (2027: padrão selecionado e seguinte; 2028: seguinte e subsequente, quando existirem);
           reajuste de 8% ao ano sobre VB, CJ/FC e VR (ATUAL = jul/2026); PSS e IRPF pelas tabelas progressivas de 2026;
-          Funpresp de 8,5% sobre a parcela acima de ${fmt(TETO_INSS_PROPOSTO)}; GAACTA isenta de IRPF/Funpresp.
+          Funpresp de 8,5% sobre VB + GAJ + GAPTIC + AQ (títulos e treinamento) acima de ${fmt(TETO_INSS_PROPOSTO)};
+          rendimentos tributáveis sem auxílios; GAACTA isenta de IRPF/Funpresp.
         </div>
       </section>`;
   }
