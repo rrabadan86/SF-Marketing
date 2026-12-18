@@ -211,6 +211,33 @@
   .comp tr.total td:first-child { background: var(--blue-soft); }
   .table-wrap.rolando .comp td:first-child, .table-wrap.rolando .comp th:first-child { box-shadow: 6px 0 8px -6px rgba(16,24,40,.25); }
 
+  /* Abas de cenário e cartões de evolução (somente celular) */
+  .cen-tabs, .evo-cards { display: none; }
+  @media (max-width: 640px) {
+    .cen-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 0 12px 12px; scrollbar-width: none; }
+    .cen-tab {
+      flex: 1 0 auto; appearance: none; border: 1px solid var(--border); background: #f7f9fc; color: var(--navy-800);
+      font: inherit; font-weight: 700; font-size: 13px; padding: 6px 10px; border-radius: 10px; cursor: pointer; text-align: center;
+    }
+    .cen-tab small { display: block; font-size: 10.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+    .cen-tab[aria-selected="true"] { background: var(--navy-800); color: #fff; border-color: var(--navy-800); }
+    .cen-tab[aria-selected="true"] small { color: #9fc3ff; }
+    .comp thead { display: none; }
+    .comp td.fora { display: none; }
+    .comp th:first-child, .comp td:first-child { position: static; min-width: 0; }
+    .comp td:not(:first-child) { text-align: right; padding-right: 16px; }
+    .comp tr.sub td:first-child { padding-left: 22px; }
+    .table-wrap { overflow-x: visible; }
+
+    .evo-tabela { display: none; }
+    .evo-cards { display: grid; gap: 10px; padding: 0 12px 14px; }
+    .evo-card { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+    .evo-tit { font-weight: 700; font-size: 13.5px; margin-bottom: 8px; }
+    .evo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+    .evo-grid small { display: block; font-size: 11px; color: var(--muted); }
+    .evo-grid b { font-size: 14.5px; font-variant-numeric: tabular-nums; }
+  }
+
   /* Barra de resumo fixa (somente celular/tablet) */
   .mbar { display: none; }
   @media (max-width: 1024px) {
@@ -715,7 +742,7 @@
 
   const gs = c => c.primeiraDoAno ? ' gs' : '';
   function valorCell(v, c) {
-    return `<td class="num${v < 0 ? ' neg' : ''}${gs(c)}">${fmt(v)}</td>`;
+    return `<td class="num${v < 0 ? ' neg' : ''}${gs(c)}" data-c="${c.idx}">${fmt(v)}</td>`;
   }
 
   function agruparPorAno(res) {
@@ -774,7 +801,7 @@
               <td>${d.label}</td>
               ${res.map(r => valorCell(r.aqDetalhado[i] ? r.aqDetalhado[i].valor : 0, r)).join('')}
             </tr>`).join('');
-          html += `<tr class="sub aq-det" ${aqAberto ? '' : 'hidden'}><td>Valor de Referência (VR = 6,5% do CJ-1)</td>${res.map(r => `<td class="num${gs(r)}">${fmt(r.vr)}</td>`).join('')}</tr>`;
+          html += `<tr class="sub aq-det" ${aqAberto ? '' : 'hidden'}><td>Valor de Referência (VR = 6,5% do CJ-1)</td>${res.map(r => `<td class="num${gs(r)}" data-c="${r.idx}">${fmt(r.vr)}</td>`).join('')}</tr>`;
         }
         return html;
       }
@@ -787,6 +814,10 @@
         <div class="section-head">
           <h3>Composição da remuneração</h3>
           <span>Valores mensais por cenário e classe/padrão</span>
+        </div>
+        <div class="cen-tabs" role="tablist" aria-label="Cenário exibido">
+          ${res.map(r => `<button type="button" role="tab" class="cen-tab" data-c="${r.idx}" aria-selected="${r.idx === colAtiva}">
+            <small>${r.ano === 0 ? 'Atual' : r.titulo.replace('Proposta ', '')}</small>${r.padrao}</button>`).join('')}
         </div>
         <div class="table-wrap">
           <table class="comp">
@@ -838,7 +869,19 @@
     return `
       <section class="card section">
         <div class="section-head"><h3>Evolução entre cenários</h3><span>Diferença mensal em relação ao ano anterior</span></div>
-        <div class="table-wrap">
+        <div class="evo-cards">
+          ${comparativos(res).map(c => `
+            <div class="evo-card">
+              <div class="evo-tit">${c.label}</div>
+              <div class="evo-grid">
+                <div><small>Dif. bruto</small><b class="${cls(c.difBruto)}">${fmt(c.difBruto)}</b></div>
+                <div><small>Aumento bruto</small><b class="${cls(c.percBruto)}">${pct(c.percBruto)}</b></div>
+                <div><small>Dif. líquido</small><b class="${cls(c.difLiquido)}">${fmt(c.difLiquido)}</b></div>
+                <div><small>Aumento líquido</small><b class="${cls(c.percLiquido)}">${pct(c.percLiquido)}</b></div>
+              </div>
+            </div>`).join('')}
+        </div>
+        <div class="table-wrap evo-tabela">
           <table>
             <thead><tr><th>Comparativo</th><th>Dif. bruto</th><th>Aumento bruto</th><th>Dif. líquido</th><th>Aumento líquido</th></tr></thead>
             <tbody>${rows}</tbody>
@@ -857,16 +900,32 @@
     try {
       const p = readInputs();
       const res = simular(p);
+      res.forEach((r, i) => { r.idx = i; });
+      if (colAtiva >= res.length) colAtiva = 0;
       ultimo = { p, res };
       el.results.innerHTML = renderKpis(res) + renderComposicao(res) + renderEvolucao(res);
       $('mbar-itens').innerHTML = res.map(r => `
         <div class="mbar-item"><small>${r.ano === 0 ? 'Atual' : r.titulo.replace('Proposta ', '')} · ${r.padrao}</small><b>${fmt(r.totalLiquido)}</b></div>`).join('');
+      aplicarAba();
       el.results.querySelectorAll('.table-wrap').forEach(w => w.addEventListener('scroll', () => w.classList.toggle('rolando', w.scrollLeft > 0), { passive: true }));
     } catch (err) {
       console.error('Erro no cálculo:', err);
       el.results.innerHTML = '<div class="card error">Ocorreu um erro. Verifique os valores de entrada.</div>';
     }
   }
+
+  // Abas de cenário (celular): mostra só a coluna escolhida na composição
+  let colAtiva = 0;
+  function aplicarAba() {
+    el.results.querySelectorAll('.comp td[data-c]').forEach(td => td.classList.toggle('fora', +td.dataset.c !== colAtiva));
+    el.results.querySelectorAll('.cen-tab').forEach(b => b.setAttribute('aria-selected', +b.dataset.c === colAtiva));
+  }
+  el.results.addEventListener('click', e => {
+    const tab = e.target.closest('.cen-tab');
+    if (!tab) return;
+    colAtiva = +tab.dataset.c;
+    aplicarAba();
+  });
 
   // Barra de resumo no celular: aparece enquanto os resultados não estão na tela
   const mbar = $('mbar');
