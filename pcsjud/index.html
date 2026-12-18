@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="config.js"></script>
 <script src="assets/jspdf.umd.min.js" defer></script>
 <style>
   :root {
@@ -361,7 +362,7 @@
       <div class="field">
         <label for="emprestimos">Empréstimos consignados atuais (parcelas)</label>
         <div class="input-prefix"><span>R$</span><input type="number" id="emprestimos" value="0" min="0" step="0.01"></div>
-        <div class="hint">Usado só na estimativa da margem consignável.</div>
+        <div class="hint">Entra nos descontos e abate a margem consignável.</div>
       </div>
     </section>
 
@@ -414,11 +415,18 @@
     return cols;
   }
   const CJ1_BASE = 10990.74;
-  const VALOR_ALIMENTACAO = 1860.51;
-  const VALOR_CRECHE = 1288.47;
-  const DEDUCAO_DEPENDENTE = 189.59;
-  const TETO_INSS_PROPOSTO = 8475.55;      // Teto RGPS 2026
-  const TETO_CONSTITUCIONAL = 46366.19;    // Teto constitucional 2025
+  // Valores de referência anuais: editar em config.js
+  const CFG = window.PCSJUD_CONFIG;
+  if (!CFG) {
+    document.getElementById('results').innerHTML =
+      '<div class="card error">Não foi possível carregar o arquivo config.js. Verifique se ele existe e se não há erro de digitação (vírgulas, pontos decimais).</div>';
+    return;
+  }
+  const VALOR_ALIMENTACAO = CFG.auxilioAlimentacao;
+  const VALOR_CRECHE = CFG.auxilioPreEscolar;
+  const DEDUCAO_DEPENDENTE = CFG.irpf.deducaoPorDependente;
+  const TETO_INSS_PROPOSTO = CFG.previdencia.faixas[CFG.previdencia.faixas.length - 1].ate; // teto RGPS
+  const TETO_CONSTITUCIONAL = CFG.tetoConstitucional.valor;
 
   // ===================== Elementos =====================
   const $ = id => document.getElementById(id);
@@ -534,26 +542,20 @@
     return { total: qualificacao + capacitacao, qualificacao, detalhes };
   }
 
-  // PSS progressiva (tabela 2026)
+  // PSS progressiva (faixas em config.js)
   function calculatePssProgressiva(base) {
-    const faixas = [[1621.00, 0.075], [2902.84, 0.09], [4354.27, 0.12], [8475.55, 0.14]];
     let contrib = 0, anterior = 0;
-    for (const [limite, aliq] of faixas) {
-      if (base > anterior) contrib += (Math.min(base, limite) - anterior) * aliq;
-      anterior = limite;
+    for (const { ate, aliquota } of CFG.previdencia.faixas) {
+      if (base > anterior) contrib += (Math.min(base, ate) - anterior) * aliquota;
+      anterior = ate;
     }
     return contrib;
   }
 
-  // IRPF progressivo (tabela 2026)
+  // IRPF progressivo (tabela em config.js)
   function calculateIrpfProgressiva(base) {
-    let imposto;
-    if (base <= 2428.80) imposto = 0;
-    else if (base <= 2826.65) imposto = base * 0.075 - 182.16;
-    else if (base <= 3751.05) imposto = base * 0.15 - 394.16;
-    else if (base <= 4664.68) imposto = base * 0.225 - 675.49;
-    else imposto = base * 0.275 - 908.73;
-    return Math.max(imposto, 0);
+    const faixa = CFG.irpf.faixas.find(f => f.ate === null || base <= f.ate);
+    return Math.max(base * faixa.aliquota - faixa.deducao, 0);
   }
 
   function simular(p) {
@@ -587,7 +589,7 @@
       const baseIrpf = vb + gaj + gaptic + funcao + aq.total - pss - funpresp - deducaoDependente;
       const irpf = calculateIrpfProgressiva(baseIrpf);
 
-      const totalDescontos = pss + funpresp + irpf + p.outrasDespesas;
+      const totalDescontos = pss + funpresp + irpf + p.outrasDespesas + p.emprestimos;
 
       // Outras informações
       const rendTributaveis = vb + gaj + gaptic + funcao + aq.total;   // sem GAACTA e auxílios
@@ -596,7 +598,7 @@
         vb, gaj, funcao, gaptic, gaacta,
         aq: aq.total, aqDetalhado: aq.detalhes,
         alimentacao: VALOR_ALIMENTACAO, creche: totalCreche, outrasReceitas: p.outrasReceitas,
-        pss: -pss, funpresp: -funpresp, irpf: -irpf, outrasDespesas: -p.outrasDespesas,
+        pss: -pss, funpresp: -funpresp, irpf: -irpf, outrasDespesas: -p.outrasDespesas, emprestimos: -p.emprestimos,
         totalBruto, totalDescontos: -totalDescontos,
         totalLiquido: totalBruto - totalDescontos,
         tetoConstitucional: TETO_CONSTITUCIONAL,
@@ -629,12 +631,13 @@
     { key: 'funpresp', label: 'Funpresp (8,5%)' },
     { key: 'irpf', label: 'IRPF' },
     { key: 'outrasDespesas', label: 'Outras despesas' },
+    { key: 'emprestimos', label: 'Empréstimos consignados' },
     { key: 'totalDescontos', label: 'Total de descontos', cls: 'strong' },
     { key: 'totalLiquido', label: 'Total líquido', cls: 'total' },
     { grupo: 'Outras informações' },
-    { key: 'tetoConstitucional', label: 'Teto constitucional (2025)' },
+    { key: 'tetoConstitucional', label: `Teto constitucional (${CFG.tetoConstitucional.ano})` },
     { key: 'rendTributaveis', label: 'Rendimentos tributáveis', cls: 'strong' },
-    { key: 'tetoRgps', label: 'Teto RGPS (2026)' },
+    { key: 'tetoRgps', label: `Teto RGPS (${CFG.previdencia.ano})` },
     { key: 'remParticipacao', label: 'Remuneração de participação (Funpresp-Jud)', pdf: 'Rem. participação (Funpresp-Jud)' },
     { key: 'ferias', label: 'Férias – adicional de 1/3 (bruto)' },
     { key: 'decimoTerceiro', label: '13º salário bruto (Gratificação Natalina)', pdf: '13º salário bruto' },
@@ -778,7 +781,7 @@
         </div>
         <div class="footnote">
           Premissas: progressão de um padrão por ano (2027: padrão selecionado e seguinte; 2028: seguinte e subsequente, quando existirem);
-          reajuste de 8% ao ano sobre VB, CJ/FC e VR (ATUAL = jul/2026); PSS e IRPF pelas tabelas progressivas de 2026;
+          reajuste de 8% ao ano sobre VB, CJ/FC e VR (ATUAL = jul/2026); PSS e IRPF pelas tabelas progressivas de ${CFG.previdencia.ano};
           Funpresp de 8,5% sobre VB + GAJ + GAPTIC + AQ (títulos e treinamento) acima de ${fmt(TETO_INSS_PROPOSTO)};
           rendimentos tributáveis sem auxílios; GAACTA isenta de IRPF/Funpresp.
         </div>

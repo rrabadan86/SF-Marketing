@@ -8,6 +8,7 @@ Não precisa de build, banco de dados nem backend: são só `index.html` e `asse
 ```
 pcsjud/
 ├── index.html               # simulador (HTML + CSS + JS)
+├── config.js                # VALORES DE REFERÊNCIA (teto INSS, auxílios, IRPF...) ← editar aqui
 ├── assets/jspdf.umd.min.js  # jsPDF 2.5.1 local (relatório PDF)
 └── deploy/
     ├── pcsjud.caddy         # trecho para o site paineis.tech no Caddy (servidor em uso)
@@ -26,6 +27,20 @@ import /etc/caddy/pcsjud.caddy
 
 Antes de alterar, ele faz backup (`Caddyfile.bak-pcsjud-<data>`) e roda `caddy validate`.
 Se a validação falhar, restaura o backup e não recarrega nada.
+
+## Reajustar valores (teto do INSS, auxílios, tabelas)
+
+Edite só o `pcsjud/config.js`:
+
+| Campo | O que é |
+|---|---|
+| `auxilioAlimentacao` | Auxílio-alimentação mensal |
+| `auxilioPreEscolar` | Auxílio pré-escolar (creche) por dependente |
+| `previdencia.faixas` | Faixas do PSS; o `ate` da **última faixa é o teto do INSS** (também usado no Funpresp) |
+| `tetoConstitucional` | Teto constitucional exibido em "Outras informações" |
+| `irpf` | Tabela mensal do IRPF e dedução por dependente |
+
+Depois publique (passo "Atualizar"). O `config.js` é servido sem cache, então a mudança aparece na hora.
 
 ## Primeira instalação (VPS)
 

@@ -12,6 +12,7 @@ SNIPPET=/etc/nginx/snippets/pcsjud.conf
 # 1. Arquivos do site
 mkdir -p "$DEST/assets"
 install -m 644 "$SRC/index.html" "$DEST/index.html"
+install -m 644 "$SRC/config.js" "$DEST/config.js"
 install -m 644 "$SRC/assets/"* "$DEST/assets/"
 chown -R www-data:www-data "$DEST" 2>/dev/null || true
 
