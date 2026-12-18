@@ -27,7 +27,7 @@ if ! grep -Rqs "include $SNIPPET" /etc/nginx/; then
   echo "       include $SNIPPET;"
   echo ""
   echo "   Arquivo(s) onde paineis.tech está configurado:"
-  grep -rls "server_name.*paineis\.tech" /etc/nginx/sites-enabled /etc/nginx/conf.d | sed 's/^/     /' || true
+  grep -Rls "paineis\.tech" /etc/nginx/ 2>/dev/null | grep -v "snippets/pcsjud" | sed 's/^/     /' || true
   echo ""
   echo "   Depois rode este script de novo."
   exit 1
