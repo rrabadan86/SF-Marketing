@@ -66,6 +66,9 @@ window.PCSJUD_CONFIG = {
     ano: 2026,
     deducaoPorDependente: 189.59,
     descontoSimplificado: 607.20,    // desconto simplificado mensal: usado quando for maior que as deduções legais (ex.: 1/3 de férias)
+    // Redução mensal da Lei 15.270/2025, calculada sobre o rendimento tributável (antes das deduções):
+    //   até "isentoAte": imposto reduzido em até "maximo"; daí até "ate": constante − fator × rendimento; acima: sem redução
+    reducao: { isentoAte: 5000.00, maximo: 312.89, ate: 7350.00, constante: 978.62, fator: 0.133145 },
     faixas: [
       { ate: 2428.80, aliquota: 0,     deducao: 0 },
       { ate: 2826.65, aliquota: 0.075, deducao: 182.16 },

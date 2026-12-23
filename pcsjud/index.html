@@ -277,6 +277,7 @@
   .zer-btn { appearance: none; border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--blue); cursor: pointer; margin-right: 4px; }
   .zer-btn:hover { text-decoration: underline; }
   .tetos { padding: 12px 20px 14px; font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--border); }
+  .aviso { color: var(--neg); font-size: 11.5px; font-weight: 500; margin: 4px 0 2px; }
   td .liq { display: block; font-size: 12px; font-weight: 600; color: var(--pos, #0f7a4c); margin-top: 2px; }
   td .liq span { color: var(--muted); font-weight: 500; }
   .delta-pos { color: var(--pos); font-weight: 600; }
@@ -542,7 +543,16 @@
   const DEDUCAO_DEPENDENTE = CFG.irpf.deducaoPorDependente;
   const DESCONTO_SIMPLIFICADO = CFG.irpf.descontoSimplificado || 0;
   // IRPF mensal: usa o maior entre as deduções legais e o desconto simplificado
-  const irpfSobre = (rend, deducoes) => r2(calculateIrpfProgressiva(rend - Math.max(deducoes, DESCONTO_SIMPLIFICADO)));
+  // e aplica a redução da Lei 15.270/2025 (vale também para o 13º), limitada ao próprio imposto
+  const irpfSobre = (rend, deducoes) => {
+    const imposto = r2(calculateIrpfProgressiva(rend - Math.max(deducoes, DESCONTO_SIMPLIFICADO)));
+    return r2(Math.max(imposto - reducaoIrpf(rend), 0));
+  };
+  function reducaoIrpf(rend) {
+    const r = CFG.irpf.reducao;
+    if (!r || rend > r.ate) return 0;
+    return rend <= r.isentoAte ? r.maximo : r2(Math.max(r.constante - r.fator * rend, 0));
+  }
   const TETO_INSS_PROPOSTO = CFG.previdencia.faixas[CFG.previdencia.faixas.length - 1].ate; // teto RGPS
   const TETO_CONSTITUCIONAL = CFG.tetoConstitucional.valor;
 
@@ -563,13 +573,59 @@
   const radio = name => document.querySelector(`input[name="${name}"]:checked`).value;
 
   // ===================== Utilidades =====================
-  const fmt = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const fmt = v => (Math.abs(v) < 0.005 ? 0 : v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   const pct = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
   const int = (v, d = 0) => { const n = parseInt(v, 10); return Number.isFinite(n) ? n : d; };
   // Arredondamento a centavos, como na folha de pagamento
-  const r2 = v => Math.round((v + Number.EPSILON) * 100) / 100;
+  // (toFixed(6) elimina o resíduo de ponto flutuante: 2339,295 é guardado como 2339,29499… e deve virar 2339,30)
+  const r2 = v => Math.sign(v) * Math.round(Number((Math.abs(v) * 100).toFixed(6))) / 100;
   const trunc2 = v => Math.floor((v + 1e-9) * 100) / 100;
-  const num = (v, d = 0) => { const n = parseFloat(v); return Number.isFinite(n) ? n : d; };
+
+  // Limites dos campos numéricos. O cálculo sempre usa o valor dentro do limite;
+  // ao sair do campo, o valor corrigido aparece na tela com um aviso.
+  const MAX_VALOR = 999999.99;
+  const LIMITES = {
+    'sub-dias': { min: 0, max: () => int($('sub-mes').value, 30) },
+    'especializacao-qtd': { min: 1, max: () => 10 },
+    'certificacao-qtd': { min: 1, max: () => 10 },
+    'auxilio-creche-qtd': { min: 0, max: () => 20 },
+    'dependentes-irpf': { min: 0, max: () => 20 },
+    'outras-receitas': { min: 0, max: () => MAX_VALOR, valor: true },
+    'outras-despesas': { min: 0, max: () => MAX_VALOR, valor: true },
+    'emprestimos': { min: 0, max: () => MAX_VALOR, valor: true }
+  };
+  function lerCampo(id) {
+    const { min, max, valor } = LIMITES[id];
+    const n = parseFloat($(id).value);
+    const v = Number.isFinite(n) ? (valor ? r2(n) : Math.trunc(n)) : min;
+    return Math.min(Math.max(v, min), max());
+  }
+  function avisar(id, texto) {
+    const campo = $(id), alvo = campo.closest('.field') || campo.closest('.toggle-row');
+    const idAviso = `aviso-${id}`;
+    if ($(idAviso)) $(idAviso).remove();
+    campo.removeAttribute('aria-describedby');
+    if (!texto) return;
+    const div = document.createElement('div');
+    div.id = idAviso; div.className = 'aviso'; div.setAttribute('role', 'status'); div.textContent = texto;
+    if (alvo.classList.contains('field')) alvo.appendChild(div); else alvo.after(div);
+    campo.setAttribute('aria-describedby', idAviso);
+  }
+  function normalizarCampos(alvoId) {
+    Object.keys(LIMITES).forEach(id => {
+      const campo = $(id), { min, max, valor } = LIMITES[id];
+      campo.min = min; campo.max = max();
+      if (alvoId === id || (id === 'sub-dias' && (alvoId === 'sub-mes' || alvoId === 'substituicao'))) avisar(id, '');
+      if (campo.value === '' && valor && !campo.validity.badInput) return; // valor em reais vazio = zero
+      const v = lerCampo(id);
+      if (Number(campo.value) === v && campo.value !== '') return;
+      const n = parseFloat(campo.value);
+      campo.value = v;
+      const lim = valor ? fmt(max()) : max();
+      if (n > max()) avisar(id, id === 'sub-dias' ? `Ajustado para ${lim}: é o número de dias do mês escolhido.` : `Ajustado para o máximo: ${lim}.`);
+      else if (n < min) avisar(id, `Ajustado para o mínimo: ${min}.`);
+    });
+  }
 
   function populateClassePadrao() {
     const atual = el.classePadrao.value;
@@ -586,7 +642,7 @@
       funcao: el.cjFc.value,
       substituicao: $('substituicao').checked,
       subFuncao: $('sub-funcao').value,
-      subDias: Math.min(Math.max(int($('sub-dias').value), 0), 31),
+      subDias: lerCampo('sub-dias'),
       subDiasMes: int($('sub-mes').value, 30),
       subMesNome: $('sub-mes').options[$('sub-mes').selectedIndex].text.split(' ')[0],
       gaptic: radio('gaptic') === 'sim',
@@ -594,20 +650,20 @@
       doutorado: el.doutorado.checked,
       mestrado: el.mestrado.checked,
       especializacao: el.especializacao.checked,
-      especQtd: el.especializacao.checked ? int(el.especializacaoQtd.value) : 0,
+      especQtd: el.especializacao.checked ? lerCampo('especializacao-qtd') : 0,
       graduacao: el.graduacao.checked,
       certificacao: el.certificacao.checked,
-      certQtd: el.certificacao.checked ? int(el.certificacaoQtd.value) : 0,
+      certQtd: el.certificacao.checked ? lerCampo('certificacao-qtd') : 0,
       capacitacao: el.capacitacao.checked,
       horas: int(el.capacitacaoHoras.value),
       creche: el.auxilioCreche.checked,
-      crecheQtd: int(el.auxilioCrecheQtd.value),
-      dependentes: int(el.dependentesIrpf.value),
+      crecheQtd: lerCampo('auxilio-creche-qtd'),
+      dependentes: lerCampo('dependentes-irpf'),
       funprespAliq: Number($('funpresp-aliq').value) || 0,
       funprespTxt: $('funpresp-aliq').options[$('funpresp-aliq').selectedIndex].text,
-      outrasReceitas: num(el.outrasReceitas.value),
-      outrasDespesas: num(el.outrasDespesas.value),
-      emprestimos: num(el.emprestimos.value)
+      outrasReceitas: lerCampo('outras-receitas'),
+      outrasDespesas: lerCampo('outras-despesas'),
+      emprestimos: lerCampo('emprestimos')
     };
   }
 
@@ -758,7 +814,7 @@
         remParticipacao,
         ferias, feriasLiquido,
         decimoTerceiro, decimoPrimeiraParcela, decimoSegundaParcela,
-        margemConsignavel: rendTributaveis * 0.35 - p.emprestimos
+        margemConsignavel: r2(rendTributaveis * 0.35 - p.emprestimos)
       };
     });
   }
@@ -794,7 +850,7 @@
   // Card "Férias e 13º salário" (valores anuais)
   const LINHAS_ANUAIS = [
     { grupo: 'Férias' },
-    { key: 'ferias', liq: 'feriasLiquido', label: 'Adicional de 1/3', pdf: '1/3 de férias (bruto / líquido)', nota: 'bruto · líquido (IR com desconto simplificado; sem PSS/Funpresp)' },
+    { key: 'ferias', liq: 'feriasLiquido', label: 'Adicional de 1/3', pdf: '1/3 de férias (bruto / líquido)', nota: 'bruto · líquido (IR com desconto simplificado e redução da Lei 15.270/2025; sem PSS/Funpresp)' },
     { grupo: '13º salário (Gratificação Natalina)' },
     { key: 'decimoTerceiro', label: 'Bruto', pdf: '13º bruto' },
     { key: 'decimoPrimeiraParcela', label: '1ª parcela', pdf: '13º – 1ª parcela' },
@@ -981,7 +1037,7 @@
         </div>
         <div class="footnote">
           Premissas: progressão de um padrão por ano (Julho/27: padrão selecionado e seguinte; Julho/28: seguinte e subsequente, quando existirem);
-          reajuste de 8% ao ano sobre VB, CJ/FC e VR (base = julho/2026); PSS e IRPF pelas tabelas progressivas de ${CFG.previdencia.ano};
+          reajuste de 8% ao ano sobre VB, CJ/FC e VR (base = julho/2026); PSS e IRPF pelas tabelas progressivas de ${CFG.previdencia.ano}, com a redução de IR da Lei 15.270/2025 para rendimentos até R$ 7.350,00;
           Funpresp (${funprespRotulo}) sobre VB + GAJ + GAPTIC + AQ de títulos (sem AQ treinamento) acima de ${fmt(TETO_INSS_PROPOSTO)};
           rendimentos tributáveis sem auxílios; GAACTA isenta de IRPF/Funpresp.
         </div>
@@ -1102,7 +1158,7 @@
     const params = [
       ['Cargo', p.cargoNome], ['Classe/Padrão', p.padrao],
       ['CJ/FC', p.funcao === 'nenhum' ? 'Nenhum' : p.funcao], ['GAS/GAE/GAPTIC', p.gaptic ? 'Sim' : 'Não'],
-      ['GAACTA', p.gaacta ? 'Sim' : (p.substituicao && /^CJ/.test(p.subFuncao) ? 'Proporcional (substituição)' : 'Não')], ['Dependentes IRPF', String(p.dependentes)],
+      ['GAACTA', p.gaacta ? 'Sim' : (res[0].gaacta > 0 ? 'Proporcional (substituição)' : 'Não')], ['Dependentes IRPF', String(p.dependentes)],
       ['Funpresp-Jud', p.funprespTxt],
       ['Auxílio pré-escolar', p.creche ? `${p.crecheQtd} dependente(s)` : 'Não'],
       ['Outras receitas', money(p.outrasReceitas)], ['Outras despesas', money(p.outrasDespesas)],
@@ -1125,7 +1181,16 @@
     // Colunas de valores alinhadas à direita, da margem direita para a esquerda
     const passo = res.length > 3 ? 24 : 34;
     const right = res.map((_, i) => (W - M) - (res.length - 1 - i) * passo);
-    const tableRow = (cells, opts = {}) => {
+    // Quebra de página: se não houver espaço para "altura" mm, continua na próxima com o cabeçalho repetido
+    const FIM_PAGINA = 281;
+    const garantir = altura => {
+      if (y + altura <= FIM_PAGINA) return;
+      doc.addPage(); y = 20;
+      doc.setFontSize(8.5);
+      cabecalho();
+    };
+    const tableRow = (cells, opts = {}) => { garantir(0); linha(cells, opts); };
+    const linha = (cells, opts = {}) => {
       if (opts.fill) { doc.setFillColor(...opts.fill); doc.rect(M - 2, y - 4, W - 2 * M + 4, 5.8, 'F'); }
       doc.setFont('helvetica', opts.bold ? 'bold' : 'normal');
       doc.setTextColor(...(opts.color || [23, 32, 51]));
@@ -1147,11 +1212,12 @@
         doc.text(g.titulo, (right[ini] - 20 + right[fim]) / 2, y, { align: 'center' });
       });
       y += 4.6;
-      tableRow(['Rubrica', ...res.map(r => r.padrao)], { bold: true, color: [100, 112, 138] });
+      linha(['Rubrica', ...res.map(r => r.padrao)], { bold: true, color: [100, 112, 138] });
     };
     cabecalho();
 
     const titulo = t => {
+      if (y + 45 > FIM_PAGINA) { doc.addPage(); y = 20; }
       doc.setFontSize(11); doc.setFont('helvetica', 'bold'); doc.setTextColor(23, 32, 51);
       doc.text(t, M, y); y += 7;
       doc.setFontSize(8.5);
@@ -1160,14 +1226,17 @@
     const pdfLinhas = lista => lista.forEach(l => {
       if (l.toggleZeradas || zerada(l, res)) return;
       if (l.pagina) {
-        // Seção complementar em nova página, com o cabeçalho repetido
-        doc.addPage(); y = 20;
+        // Seção complementar em nova página (ou logo abaixo, se a composição já passou para a 2ª)
+        if (doc.getNumberOfPages() === 1) { doc.addPage(); y = 20; } else y += 8;
         titulo(l.grupo);
         return;
       }
+      // Descontos e total líquido ficam juntos na mesma página
+      if (l.grupo === 'Descontos') garantir(1 + 5.6 * LINHAS.slice(LINHAS.indexOf(l), LINHAS.findIndex(x => x.toggleZeradas)).filter(x => !zerada(x, res)).length - 5.6);
       if (l.grupo) { y += 1; tableRow([l.grupo.toUpperCase()], { bold: true, color: [27, 67, 128] }); return; }
       const vals = res.map(r => money(r[l.key]));
       const rotulo = l.pdf || l.label;
+      if (l.liq) garantir(5.6);
       if (l.cls === 'total') tableRow([rotulo, ...vals], { bold: true, fill: [232, 239, 255] });
       else if (l.cls) tableRow([rotulo, ...vals], { bold: true });
       else tableRow([rotulo, ...vals]);
@@ -1182,7 +1251,6 @@
           tableRow([d.label, ...res.map(r => money(r.aqDetalhado[i] ? r.aqDetalhado[i].valor : 0))], { indent: 5, color: [100, 112, 138] });
         });
       }
-      if (y > 270) { doc.addPage(); y = 20; }
     });
     pdfLinhas(LINHAS);
     doc.setFontSize(7.5); doc.setFont('helvetica', 'normal'); doc.setTextColor(100, 112, 138);
@@ -1209,7 +1277,12 @@
 
     // Rodapé
     doc.setFontSize(7.5); doc.setTextColor(154, 164, 184); doc.setFont('helvetica', 'normal');
-    doc.text('Simulação de caráter informativo, sem valor oficial.', M, 289);
+    const paginas = doc.getNumberOfPages();
+    for (let i = 1; i <= paginas; i++) {
+      doc.setPage(i);
+      doc.text('Simulação de caráter informativo, sem valor oficial.', M, 289);
+      doc.text(`Página ${i} de ${paginas}`, W - M, 289, { align: 'right' });
+    }
 
     doc.save(`simulacao_pcsjud_${p.cargo}_${p.padrao}.pdf`);
   }
@@ -1217,7 +1290,7 @@
   // ===================== Eventos =====================
   el.cargo.addEventListener('change', populateClassePadrao);
   document.querySelector('.sidebar').addEventListener('input', () => { syncExtras(); calcular(); });
-  document.querySelector('.sidebar').addEventListener('change', () => { syncExtras(); calcular(); });
+  document.querySelector('.sidebar').addEventListener('change', e => { normalizarCampos(e.target.id); syncExtras(); calcular(); });
   $('gerar-pdf').addEventListener('click', gerarPdf);
   $('gerar-pdf-top').addEventListener('click', gerarPdf);
 
@@ -1231,6 +1304,7 @@
   el.cargo.value = 'analista';
   populateClassePadrao();
   el.classePadrao.value = 'C13';
+  normalizarCampos();
   syncExtras();
   calcular();
 })();
