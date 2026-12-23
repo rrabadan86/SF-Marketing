@@ -213,6 +213,29 @@
   .comp tr.total td:first-child { background: var(--blue-soft); }
   .table-wrap.rolando .comp td:first-child, .table-wrap.rolando .comp th:first-child { box-shadow: 6px 0 8px -6px rgba(16,24,40,.25); }
 
+  /* Área de resultados estreita (tablet, notebook pequeno): tabelas compactas para caber sem rolagem lateral */
+  #results { container-type: inline-size; }
+  @media (min-width: 641px) {
+    @container (max-width: 860px) {
+      .kpis { gap: 12px; }
+      .kpi { padding: 16px 14px 16px 16px; }
+      .kpi .kpi-net, .kpi.multi .kpi-net { font-size: clamp(18px, 3cqw, 24px); }
+      .kpi .badge { font-size: 11px; padding: 3px 6px; gap: 3px; }
+      .kpi .badge small { font-size: 10px; margin-left: 0; }
+      .evo-tabela th, .evo-tabela td { padding-left: 8px; padding-right: 8px; font-size: 13px; }
+      .evo-tabela th { white-space: normal; font-size: 11px; letter-spacing: .02em; }
+      .evo-tabela td:first-child { white-space: normal; }
+      .evo-tabela th:first-child, .evo-tabela td:first-child { padding-left: 20px; }
+      .evo-tabela th:last-child, .evo-tabela td:last-child { padding-right: 20px; }
+      .comp.muitas col.col-rub { width: 25%; }
+      .comp.muitas th, .comp.muitas td { padding-left: 4px; padding-right: 4px; font-size: clamp(11.5px, 1.95cqw, 13px); letter-spacing: 0; }
+      .comp.muitas th:first-child, .comp.muitas td:first-child { padding-left: 16px; min-width: 0; }
+      .comp.muitas tr.sub td:first-child { padding-left: 26px; }
+      .comp.muitas tr.total td { font-size: clamp(11.5px, 2cqw, 14px); }
+      .comp.muitas td .liq { font-size: clamp(10px, 1.75cqw, 12px); }
+    }
+  }
+
   /* Abas de cenário e cartões de evolução (somente celular) */
   .cen-tabs { display: none; }
   @media (max-width: 640px) {
@@ -275,6 +298,7 @@
   .comp col.col-rub { width: 40%; }
   tr.zer-tg td { padding: 8px 20px; background: #fbfcfe; font-size: 12.5px; color: var(--muted); text-align: left !important; }
   .zer-btn { appearance: none; border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--blue); cursor: pointer; margin-right: 4px; }
+  .zer-btn:focus-visible, .aq-toggle:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 4px; }
   .zer-btn:hover { text-decoration: underline; }
   .tetos { padding: 12px 20px 14px; font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--border); }
   .aviso { color: var(--neg); font-size: 11.5px; font-weight: 500; margin: 4px 0 2px; }
@@ -926,7 +950,7 @@
       if (l.aq) {
         const temDetalhe = res[0].aqDetalhado.length > 0;
         const label = temDetalhe
-          ? `<button type="button" class="aq-toggle" aria-expanded="${aqAberto}" aria-controls="aq-detalhes">
+          ? `<button type="button" class="aq-toggle" aria-expanded="${aqAberto}">
                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>${l.label}
              </button>`
           : l.label;
@@ -957,7 +981,7 @@
         </div>`;
   const tabelaHtml = (res, rows) => `
         <div class="table-wrap">
-          <table class="comp">
+          <table class="comp${res.length > 3 ? ' muitas' : ''}">
             <colgroup><col class="col-rub">${res.map(() => `<col style="width:${(60 / res.length).toFixed(3)}%">`).join('')}</colgroup>
             <thead>
               <tr><th rowspan="2">Rubrica</th>${agruparPorAno(res).map(g => `<th class="th-year gs" colspan="${g.cols.length}">${g.titulo}</th>`).join('')}</tr>
@@ -1104,6 +1128,9 @@
     if (!e.target.closest('.zer-btn')) return;
     mostrarZeradas = !mostrarZeradas;
     calcular();
+    // A tabela é redesenhada: devolve o foco ao botão para quem navega pelo teclado
+    const botao = el.results.querySelector('.zer-btn');
+    if (botao) botao.focus({ preventScroll: true });
   });
   el.results.addEventListener('click', e => {
     const btn = e.target.closest('.aq-toggle');
